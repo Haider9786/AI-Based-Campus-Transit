@@ -19,7 +19,13 @@ app.get('/', (req, res) => {
 });
 
 // auth routes
-app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/auth', require('./routes/authroutes'));
+
+// domain routes (protected by auth middleware inside each router)
+app.use('/api/drivers', require('./routes/driverRoutes'));
+app.use('/api/buses', require('./routes/busRoutes'));
+app.use('/api/routes', require('./routes/routeRoutes'));
+app.use('/api/students', require('./routes/studentRoutes'));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

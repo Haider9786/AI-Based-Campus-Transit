@@ -1,52 +1,8 @@
-import { Search, Plus, Phone, Eye } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Search, Plus, Phone, Eye, Trash2, Edit, Save, X } from 'lucide-react';
+import Modal from '../components/Modal';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
-const mockDrivers = [
-  {
-    id: 'DRV001',
-    name: 'Ali Haider',
-    phone: '+1 234-567-9001',
-    license: 'DL-2025-001',
-    bus: 'Bus #12',
-    route: 'Route A',
-    attendance: 95,
-    status: 'active',
-    shift: 'Morning'
-  },
-  {
-    id: 'DRV002',
-    name: 'Rashed Khan',
-    phone: '+1 234-567-9002',
-    license: 'DL-2025-002',
-    bus: 'Bus #5',
-    route: 'Route B',
-    attendance: 88,
-    status: 'active',
-    shift: 'Morning'
-  },
-  {
-    id: 'DRV003',
-    name: 'Sajjad Gul',
-    phone: '+1 234-567-9003',
-    license: 'DL-2025-003',
-    bus: 'Bus #18',
-    route: 'Route C',
-    attendance: 92,
-    status: 'active',
-    shift: 'Evening'
-  },
-  {
-    id: 'DRV004',
-    name: 'Shaukat khan',
-    phone: '+1 234-567-9004',
-    license: 'DL-2025-004',
-    bus: 'Unassigned',
-    route: '-',
-    attendance: 78,
-    status: 'inactive',
-    shift: 'Morning'
-  },
-];
+import { driverApi } from '../services/api';
 
 const attendanceData = [
   { month: 'Jul', attendance: 92 },
@@ -56,7 +12,117 @@ const attendanceData = [
   { month: 'Nov', attendance: 94 },
 ];
 
+const emptyForm = {
+  code: '',
+  name: '',
+  phone: '',
+  email: '',
+  licenseNo: '',
+  shift: 'morning',
+  status: 'active',
+};
+
 export function DriversManagement() {
+  const [drivers, setDrivers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+  const [showForm, setShowForm] = useState(false);
+
+  const loadDrivers = async () => {
+    try {
+      setError('');
+      const data = await driverApi.list();
+      setDrivers(data);
+    } catch (err) {
+      setError(err.message || 'Failed to load drivers');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDrivers();
+  }, []);
+
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await driverApi.create(form);
+      setForm(emptyForm);
+      setShowForm(false);
+      await loadDrivers();
+    } catch (err) {
+      setError(err.message || 'Create failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startEdit = (driver) => {
+    setEditingId(driver._id);
+    setForm({
+      code: driver.code,
+      name: driver.name,
+      phone: driver.phone || '',
+      email: driver.email || '',
+      licenseNo: driver.licenseNo || '',
+      shift: driver.shift || 'morning',
+      status: driver.status || 'active',
+    });
+    setShowForm(true);
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    if (!editingId) return;
+    setSaving(true);
+    try {
+      await driverApi.update(editingId, form);
+      setEditingId(null);
+      setForm(emptyForm);
+      setShowForm(false);
+      await loadDrivers();
+    } catch (err) {
+      setError(err.message || 'Update failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this driver?')) return;
+    try {
+      await driverApi.remove(id);
+      await loadDrivers();
+    } catch (err) {
+      setError(err.message || 'Delete failed');
+    }
+  };
+
+  const stats = {
+    total: drivers.length,
+    active: drivers.filter((d) => d.status === 'active').length,
+  };
+
+  const filtered = drivers.filter((d) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      d.name?.toLowerCase().includes(q) ||
+      d.code?.toLowerCase().includes(q) ||
+      d.licenseNo?.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -64,18 +130,18 @@ export function DriversManagement() {
           <h1 className="text-slate-900">Drivers Management</h1>
           <p className="text-slate-600 mt-1">Manage bus drivers and their assignments</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all">
-          <Plus className="w-5 h-5" />
-          Add New Driver
-        </button>
       </div>
+
+      {error && (
+        <div className="p-3 rounded-lg border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <StatCard label="Total Drivers" value="48" />
-        <StatCard label="Active Drivers" value="42" />
-        <StatCard label="Avg Attendance" value="92%" />
-        <StatCard label="On Duty Now" value="38" />
+        <StatCard label="Total Drivers" value={stats.total} />
+        <StatCard label="Active Drivers" value={stats.active} />
+        <StatCard label="Avg Attendance" value="--" />
+        <StatCard label="On Duty Now" value="--" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -88,15 +154,38 @@ export function DriversManagement() {
                 type="text"
                 placeholder="Search drivers..."
                 className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            <button
+              onClick={() => {
+                setEditingId(null);
+                setForm(emptyForm);
+                setShowForm(true);
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all"
+            >
+              <Plus className="w-5 h-5" />
+              New Driver
+            </button>
           </div>
 
-          <div className="space-y-3">
-            {mockDrivers.map((driver) => (
-              <DriverCard key={driver.id} driver={driver} />
-            ))}
-          </div>
+          {loading ? (
+            <p className="text-slate-600">Loading drivers...</p>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map((driver) => (
+                <DriverCard
+                  key={driver._id}
+                  driver={driver}
+                  onEdit={() => startEdit(driver)}
+                  onDelete={() => handleDelete(driver._id)}
+                />
+              ))}
+              {!filtered.length && <p className="text-slate-600">No drivers match your search.</p>}
+            </div>
+          )}
         </div>
 
         {/* Attendance Chart */}
@@ -119,6 +208,30 @@ export function DriversManagement() {
           </div>
         </div>
       </div>
+
+      <Modal
+        open={showForm}
+        title={editingId ? 'Edit Driver' : 'Add Driver'}
+        onClose={() => {
+          setEditingId(null);
+          setForm(emptyForm);
+          setShowForm(false);
+        }}
+        width="max-w-4xl"
+      >
+        <DriverForm
+          form={form}
+          onChange={onChange}
+          onSubmit={editingId ? handleUpdate : handleCreate}
+          onCancel={() => {
+            setEditingId(null);
+            setForm(emptyForm);
+            setShowForm(false);
+          }}
+          saving={saving}
+          editing={!!editingId}
+        />
+      </Modal>
     </div>
   );
 }
@@ -132,25 +245,25 @@ function StatCard({ label, value }) {
   );
 }
 
-function DriverCard({ driver }) {
+function DriverCard({ driver, onEdit, onDelete }) {
   return (
     <div className="flex items-center justify-between p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
       <div className="flex items-center gap-4">
         <div className="w-12 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-full flex items-center justify-center text-white">
-          {driver.name.charAt(0)}
+          {driver.name?.charAt(0) || '?'}
         </div>
         <div>
           <p className="text-slate-900">{driver.name}</p>
           <div className="flex items-center gap-3 mt-1">
-            <span className="text-slate-600 text-sm">{driver.id}</span>
+            <span className="text-slate-600 text-sm">{driver.code}</span>
             <span className="text-slate-500 text-sm">•</span>
-            <span className="text-slate-600 text-sm">{driver.license}</span>
+            <span className="text-slate-600 text-sm">{driver.licenseNo || 'N/A'}</span>
           </div>
         </div>
       </div>
       <div className="text-right">
-        <p className="text-slate-900">{driver.bus}</p>
-        <p className="text-slate-600 text-sm mt-1">{driver.route}</p>
+        <p className="text-slate-900">{driver.phone || '—'}</p>
+        <p className="text-slate-600 text-sm mt-1">{driver.email || ''}</p>
       </div>
       <div className="flex flex-col items-end gap-2">
         <span className={`px-3 py-1 rounded text-xs ${
@@ -159,14 +272,73 @@ function DriverCard({ driver }) {
           {driver.status}
         </span>
         <div className="flex items-center gap-2">
-          <button className="p-2 hover:bg-blue-50 rounded-lg transition-colors">
-            <Phone className="w-4 h-4 text-blue-600" />
+          <button className="p-2 hover:bg-blue-50 rounded-lg transition-colors" onClick={onEdit}>
+            <Edit className="w-4 h-4 text-blue-600" />
           </button>
-          <button className="p-2 hover:bg-green-50 rounded-lg transition-colors">
-            <Eye className="w-4 h-4 text-green-600" />
+          <button className="p-2 hover:bg-red-50 rounded-lg transition-colors" onClick={onDelete}>
+            <Trash2 className="w-4 h-4 text-red-600" />
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Simple form for create/update
+function DriverForm({ form, onChange, onSubmit, onCancel, saving, editing }) {
+  return (
+    <form onSubmit={onSubmit} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Field label="Driver Code" name="code" value={form.code} onChange={onChange} required />
+        <Field label="Full Name" name="name" value={form.name} onChange={onChange} required />
+        <Field label="Phone" name="phone" value={form.phone} onChange={onChange} />
+        <Field label="Email" name="email" value={form.email} onChange={onChange} />
+        <Field label="License No" name="licenseNo" value={form.licenseNo} onChange={onChange} />
+        <div>
+          <label className="block text-sm text-slate-700 mb-2">Shift</label>
+          <select name="shift" value={form.shift} onChange={onChange} className="w-full px-3 py-2 border rounded-lg">
+            <option value="morning">Morning</option>
+            <option value="evening">Evening</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm text-slate-700 mb-2">Status</label>
+          <select name="status" value={form.status} onChange={onChange} className="w-full px-3 py-2 border rounded-lg">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex gap-3">
+        <button
+          type="submit"
+          disabled={saving}
+          className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" /> {editing ? 'Update Driver' : 'Add Driver'}
+        </button>
+        {editing && (
+          <button type="button" onClick={onCancel} className="flex items-center gap-2 px-4 py-2 border rounded-lg">
+            <X className="w-4 h-4" /> Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, name, value, onChange, required }) {
+  return (
+    <div>
+      <label className="block text-sm text-slate-700 mb-2">{label}</label>
+      <input
+        name={name}
+        value={value}
+        onChange={onChange}
+        required={required}
+        className="w-full px-3 py-2 border rounded-lg"
+      />
     </div>
   );
 }

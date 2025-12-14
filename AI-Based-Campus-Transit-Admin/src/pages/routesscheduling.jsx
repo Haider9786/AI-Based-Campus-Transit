@@ -1,57 +1,51 @@
-import { MapPin, Clock, Plus, Edit, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { MapPin, Clock, Plus, Edit, Sparkles, Save, X } from 'lucide-react';
+import { routeApi } from '../services/api';
+import Modal from '../components/Modal';
 
-const mockRoutes = [
-  {
-    id: 'ROUTE-A',
-    name: 'Route A - North Campus',
-    bus: 'Bus #12',
-    driver: 'John Smith',
-    stops: 8,
-    distance: '12.5 km',
-    avgTime: '45 min',
-    students: 156,
-    schedule: [
-      { stop: 'Main Gate', time: '7:00 AM' },
-      { stop: 'North Plaza', time: '7:15 AM' },
-      { stop: 'University Avenue', time: '7:30 AM' },
-      { stop: 'Campus Entrance', time: '7:45 AM' },
-    ]
-  },
-  {
-    id: 'ROUTE-B',
-    name: 'Route B - South Campus',
-    bus: 'Bus #5',
-    driver: 'Maria Garcia',
-    stops: 10,
-    distance: '15.2 km',
-    avgTime: '55 min',
-    students: 182,
-    schedule: [
-      { stop: 'South Station', time: '7:00 AM' },
-      { stop: 'Market Street', time: '7:20 AM' },
-      { stop: 'Park Avenue', time: '7:35 AM' },
-      { stop: 'Campus Entrance', time: '7:55 AM' },
-    ]
-  },
-  {
-    id: 'ROUTE-C',
-    name: 'Route C - East Campus',
-    bus: 'Bus #18',
-    driver: 'David Lee',
-    stops: 7,
-    distance: '10.8 km',
-    avgTime: '40 min',
-    students: 134,
-    schedule: [
-      { stop: 'East Terminal', time: '7:00 AM' },
-      { stop: 'Commerce Center', time: '7:15 AM' },
-      { stop: 'Tech Park', time: '7:25 AM' },
-      { stop: 'Campus Entrance', time: '7:40 AM' },
-    ]
-  },
-];
+const emptyForm = { code: '', name: '', description: '', distanceKm: '' };
 
 export function RoutesScheduling() {
+  const [routes, setRoutes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+
+  const load = async () => {
+    try {
+      setError('');
+      const data = await routeApi.list();
+      setRoutes(data);
+    } catch (err) {
+      setError(err.message || 'Failed to load routes');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await routeApi.create({ ...form, distanceKm: form.distanceKm ? Number(form.distanceKm) : undefined });
+      setForm(emptyForm);
+      setShowForm(false);
+      await load();
+    } catch (err) {
+      setError(err.message || 'Create failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       
@@ -62,16 +56,24 @@ export function RoutesScheduling() {
           <p className="text-slate-600 mt-1">Manage bus routes and optimize schedules</p>
         </div>
         <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 border border-purple-300 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-all">
+          <button className="flex items-center gap-2 px-4 py-2 border border-purple-300 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-all" disabled>
             <Sparkles className="w-5 h-5" />
             AI Route Optimization
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all shadow-md">
+          <button
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all shadow-md"
+            onClick={() => {
+              setForm(emptyForm);
+              setShowForm(true);
+            }}
+          >
             <Plus className="w-5 h-5" />
-            Create New Route
+            New Route
           </button>
         </div>
       </div>
+
+      {error && <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>}
 
       {/* Stats Section */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -83,10 +85,52 @@ export function RoutesScheduling() {
 
       {/* Routes List */}
       <div className="space-y-8">
-        {mockRoutes.map((route) => (
-          <RouteCard key={route.id} route={route} />
-        ))}
+        {loading ? (
+          <p className="text-slate-600">Loading routes...</p>
+        ) : routes.length ? (
+          routes.map((route) => (
+            <RouteCard key={route._id} route={route} />
+          ))
+        ) : (
+          <p className="text-slate-600">No routes yet.</p>
+        )}
       </div>
+
+      <Modal
+        open={showForm}
+        title="Add Route"
+        onClose={() => {
+          setForm(emptyForm);
+          setShowForm(false);
+        }}
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Field label="Route Code" name="code" value={form.code} onChange={onChange} required />
+            <Field label="Route Name" name="name" value={form.name} onChange={onChange} required />
+            <Field label="Distance (km)" name="distanceKm" value={form.distanceKm} onChange={onChange} type="number" />
+            <div className="md:col-span-3">
+              <label className="block text-sm text-slate-700 mb-2">Description</label>
+              <textarea name="description" value={form.description} onChange={onChange} className="w-full px-3 py-2 border rounded-lg" rows={2} />
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <button type="submit" disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50">
+              <Save className="w-4 h-4" /> Create Route
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setForm(emptyForm);
+                setShowForm(false);
+              }}
+              className="flex items-center gap-2 px-4 py-2 border rounded-lg"
+            >
+              <X className="w-4 h-4" /> Cancel
+            </button>
+          </div>
+        </form>
+      </Modal>
 
     </div>
   );
@@ -117,45 +161,22 @@ function RouteCard({ route }) {
           </div>
           <div>
             <h3 className="text-slate-900">{route.name}</h3>
-            <p className="text-slate-600 text-sm">{route.id}</p>
+            <p className="text-slate-600 text-sm">{route.code}</p>
           </div>
         </div>
 
-        <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all">
-          <Edit className="w-4 h-4 text-slate-600" />
-          Edit Route
+        <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg text-slate-400 cursor-not-allowed" disabled>
+          <Edit className="w-4 h-4" />
+          Edit (coming soon)
         </button>
       </div>
 
       {/* Route Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-        <RouteInfo title="Assigned Bus" value={route.bus} color="blue" />
-        <RouteInfo title="Driver" value={route.driver} color="green" />
-        <RouteInfo title="Total Stops" value={route.stops} color="purple" />
-        <RouteInfo title="Distance" value={route.distance} color="orange" />
-        <RouteInfo title="Students" value={route.students} color="cyan" />
-      </div>
-
-      {/* Schedule */}
-      <div>
-        <div className="flex items-center gap-2 mb-3">
-          <Clock className="w-4 h-4 text-slate-600" />
-          <h4 className="text-slate-900">Schedule & Stops</h4>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {route.schedule.map((stop, index) => (
-            <div key={index} className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-              <div className="w-8 h-8 bg-cyan-600 text-white rounded-full flex items-center justify-center text-sm">
-                {index + 1}
-              </div>
-              <div>
-                <p className="text-slate-900 text-sm">{stop.stop}</p>
-                <p className="text-slate-600 text-xs mt-1">{stop.time}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+        <RouteInfo title="Distance" value={route.distanceKm ? `${route.distanceKm} km` : '-'} color="orange" />
+        <RouteInfo title="Active" value={route.isActive ? 'Yes' : 'No'} color="green" />
+        <RouteInfo title="Created" value={route.createdAt ? route.createdAt.slice(0, 10) : '-'} color="blue" />
+        <RouteInfo title="Updated" value={route.updatedAt ? route.updatedAt.slice(0, 10) : '-'} color="purple" />
       </div>
 
     </div>
@@ -168,6 +189,22 @@ function RouteInfo({ title, value, color }) {
     <div className={`p-3 rounded-lg bg-${color}-50`}>
       <p className={`text-${color}-700 text-xs`}>{title}</p>
       <p className={`text-${color}-900 mt-1`}>{value}</p>
+    </div>
+  );
+}
+
+function Field({ label, name, value, onChange, type = 'text', required }) {
+  return (
+    <div>
+      <label className="block text-sm text-slate-700 mb-2">{label}</label>
+      <input
+        name={name}
+        type={type}
+        value={value}
+        onChange={onChange}
+        required={required}
+        className="w-full px-3 py-2 border rounded-lg"
+      />
     </div>
   );
 }
