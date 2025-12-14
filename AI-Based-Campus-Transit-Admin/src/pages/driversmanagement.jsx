@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Search, Plus, Phone, Eye, Trash2, Edit, Save, X } from 'lucide-react';
-import Modal from '../components/Modal';
+import { Search, Plus, Phone, Eye, Trash2, Edit } from 'lucide-react';
+import Modal, { FormField } from '../components/Modal';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { driverApi } from '../services/api';
 
@@ -211,26 +211,81 @@ export function DriversManagement() {
 
       <Modal
         open={showForm}
-        title={editingId ? 'Edit Driver' : 'Add Driver'}
+        title="Driver"
         onClose={() => {
           setEditingId(null);
           setForm(emptyForm);
           setShowForm(false);
         }}
-        width="max-w-4xl"
+        width="max-w-3xl"
+        editingId={editingId}
+        saving={saving}
       >
-        <DriverForm
-          form={form}
-          onChange={onChange}
-          onSubmit={editingId ? handleUpdate : handleCreate}
-          onCancel={() => {
-            setEditingId(null);
-            setForm(emptyForm);
-            setShowForm(false);
-          }}
-          saving={saving}
-          editing={!!editingId}
-        />
+        <form id="modal-form" onSubmit={editingId ? handleUpdate : handleCreate} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              label="Driver Code"
+              name="code"
+              value={form.code}
+              onChange={onChange}
+              required
+              placeholder="Enter driver code"
+            />
+            <FormField
+              label="Full Name"
+              name="name"
+              value={form.name}
+              onChange={onChange}
+              required
+              placeholder="Enter full name"
+            />
+            <FormField
+              label="Phone Number"
+              name="phone"
+              type="tel"
+              value={form.phone}
+              onChange={onChange}
+              placeholder="Enter phone number"
+            />
+            <FormField
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={onChange}
+              placeholder="Enter email address"
+            />
+            <FormField
+              label="License Number"
+              name="licenseNo"
+              value={form.licenseNo}
+              onChange={onChange}
+              placeholder="Enter license number"
+            />
+            <FormField
+              label="Shift"
+              name="shift"
+              type="select"
+              value={form.shift}
+              onChange={onChange}
+              options={[
+                { value: "morning", label: "Morning" },
+                { value: "evening", label: "Evening" }
+              ]}
+            />
+            <FormField
+              label="Status"
+              name="status"
+              type="select"
+              value={form.status}
+              onChange={onChange}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" }
+              ]}
+            />
+          </div>
+        </form>
       </Modal>
     </div>
   );
@@ -280,65 +335,6 @@ function DriverCard({ driver, onEdit, onDelete }) {
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Simple form for create/update
-function DriverForm({ form, onChange, onSubmit, onCancel, saving, editing }) {
-  return (
-    <form onSubmit={onSubmit} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Driver Code" name="code" value={form.code} onChange={onChange} required />
-        <Field label="Full Name" name="name" value={form.name} onChange={onChange} required />
-        <Field label="Phone" name="phone" value={form.phone} onChange={onChange} />
-        <Field label="Email" name="email" value={form.email} onChange={onChange} />
-        <Field label="License No" name="licenseNo" value={form.licenseNo} onChange={onChange} />
-        <div>
-          <label className="block text-sm text-slate-700 mb-2">Shift</label>
-          <select name="shift" value={form.shift} onChange={onChange} className="w-full px-3 py-2 border rounded-lg">
-            <option value="morning">Morning</option>
-            <option value="evening">Evening</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-sm text-slate-700 mb-2">Status</label>
-          <select name="status" value={form.status} onChange={onChange} className="w-full px-3 py-2 border rounded-lg">
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" /> {editing ? 'Update Driver' : 'Add Driver'}
-        </button>
-        {editing && (
-          <button type="button" onClick={onCancel} className="flex items-center gap-2 px-4 py-2 border rounded-lg">
-            <X className="w-4 h-4" /> Cancel
-          </button>
-        )}
-      </div>
-    </form>
-  );
-}
-
-function Field({ label, name, value, onChange, required }) {
-  return (
-    <div>
-      <label className="block text-sm text-slate-700 mb-2">{label}</label>
-      <input
-        name={name}
-        value={value}
-        onChange={onChange}
-        required={required}
-        className="w-full px-3 py-2 border rounded-lg"
-      />
     </div>
   );
 }

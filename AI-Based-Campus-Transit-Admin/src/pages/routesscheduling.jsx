@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Clock, Plus, Edit, Sparkles, Save, X } from 'lucide-react';
+import { MapPin, Clock, Plus, Edit, Sparkles } from 'lucide-react';
 import { routeApi } from '../services/api';
-import Modal from '../components/Modal';
+import Modal, { FormField } from '../components/Modal';
 
 const emptyForm = { code: '', name: '', description: '', distanceKm: '' };
 
@@ -98,36 +98,52 @@ export function RoutesScheduling() {
 
       <Modal
         open={showForm}
-        title="Add Route"
+        title="Route"
         onClose={() => {
           setForm(emptyForm);
           setShowForm(false);
         }}
+        width="max-w-3xl"
+        editingId={null}
+        saving={saving}
       >
-        <form onSubmit={handleCreate} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Field label="Route Code" name="code" value={form.code} onChange={onChange} required />
-            <Field label="Route Name" name="name" value={form.name} onChange={onChange} required />
-            <Field label="Distance (km)" name="distanceKm" value={form.distanceKm} onChange={onChange} type="number" />
-            <div className="md:col-span-3">
-              <label className="block text-sm text-slate-700 mb-2">Description</label>
-              <textarea name="description" value={form.description} onChange={onChange} className="w-full px-3 py-2 border rounded-lg" rows={2} />
+        <form id="modal-form" onSubmit={handleCreate} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              label="Route Code"
+              name="code"
+              value={form.code}
+              onChange={onChange}
+              required
+              placeholder="Enter route code"
+            />
+            <FormField
+              label="Route Name"
+              name="name"
+              value={form.name}
+              onChange={onChange}
+              required
+              placeholder="Enter route name"
+            />
+            <FormField
+              label="Distance (km)"
+              name="distanceKm"
+              type="number"
+              value={form.distanceKm}
+              onChange={onChange}
+              placeholder="Enter distance in km"
+            />
+            <div className="md:col-span-2">
+              <FormField
+                label="Description"
+                name="description"
+                type="textarea"
+                value={form.description}
+                onChange={onChange}
+                placeholder="Enter route description"
+                className="md:col-span-2"
+              />
             </div>
-          </div>
-          <div className="flex gap-3">
-            <button type="submit" disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50">
-              <Save className="w-4 h-4" /> Create Route
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setForm(emptyForm);
-                setShowForm(false);
-              }}
-              className="flex items-center gap-2 px-4 py-2 border rounded-lg"
-            >
-              <X className="w-4 h-4" /> Cancel
-            </button>
           </div>
         </form>
       </Modal>
@@ -189,22 +205,6 @@ function RouteInfo({ title, value, color }) {
     <div className={`p-3 rounded-lg bg-${color}-50`}>
       <p className={`text-${color}-700 text-xs`}>{title}</p>
       <p className={`text-${color}-900 mt-1`}>{value}</p>
-    </div>
-  );
-}
-
-function Field({ label, name, value, onChange, type = 'text', required }) {
-  return (
-    <div>
-      <label className="block text-sm text-slate-700 mb-2">{label}</label>
-      <input
-        name={name}
-        type={type}
-        value={value}
-        onChange={onChange}
-        required={required}
-        className="w-full px-3 py-2 border rounded-lg"
-      />
     </div>
   );
 }

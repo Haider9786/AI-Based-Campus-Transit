@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, Edit, Trash2, Save, X } from "lucide-react";
+import { Plus, Search, Edit, Trash2 } from "lucide-react";
 import { studentApi } from "../services/api";
-import Modal from "../components/Modal";
+import Modal, { FormField } from "../components/Modal";
 
 const emptyForm = {
   code: "",
@@ -196,47 +196,77 @@ export default function StudentsManagement() {
 
       <Modal
         open={showForm}
-        title={editingId ? "Edit Student" : "Add Student"}
+        title="Student"
         onClose={() => {
           setEditingId(null);
           setForm(emptyForm);
           setShowForm(false);
         }}
-        width="max-w-4xl"
+        width="max-w-3xl"
+        editingId={editingId}
+        saving={saving}
       >
-        <form onSubmit={editingId ? handleUpdate : handleCreate} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Field label="Code" name="code" value={form.code} onChange={onChange} required />
-            <Field label="Roll No" name="rollNo" value={form.rollNo} onChange={onChange} required />
-            <Field label="Name" name="name" value={form.name} onChange={onChange} required />
-            <Field label="Department" name="department" value={form.department} onChange={onChange} />
-            <Field label="Phone" name="phone" value={form.phone} onChange={onChange} />
-            <Field label="Email" name="email" value={form.email} onChange={onChange} />
-            <div>
-              <label className="block text-sm text-slate-700 mb-2">Status</label>
-              <select name="status" value={form.status} onChange={onChange} className="w-full px-3 py-2 border rounded-lg">
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="suspended">Suspended</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button type="submit" disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50">
-              <Save className="w-4 h-4" /> {editingId ? "Update Student" : "Add Student"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setForm(emptyForm);
-                setShowForm(false);
-              }}
-              className="flex items-center gap-2 px-4 py-2 border rounded-lg"
-            >
-              <X className="w-4 h-4" /> Cancel
-            </button>
+        <form id="modal-form" onSubmit={editingId ? handleUpdate : handleCreate} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              label="Student Code"
+              name="code"
+              value={form.code}
+              onChange={onChange}
+              required
+              placeholder="Enter student code"
+            />
+            <FormField
+              label="Roll Number"
+              name="rollNo"
+              value={form.rollNo}
+              onChange={onChange}
+              required
+              placeholder="Enter roll number"
+            />
+            <FormField
+              label="Full Name"
+              name="name"
+              value={form.name}
+              onChange={onChange}
+              required
+              placeholder="Enter full name"
+            />
+            <FormField
+              label="Department"
+              name="department"
+              value={form.department}
+              onChange={onChange}
+              placeholder="Enter department"
+            />
+            <FormField
+              label="Phone Number"
+              name="phone"
+              type="tel"
+              value={form.phone}
+              onChange={onChange}
+              placeholder="Enter phone number"
+            />
+            <FormField
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={onChange}
+              placeholder="Enter email address"
+            />
+            <FormField
+              label="Status"
+              name="status"
+              type="select"
+              value={form.status}
+              onChange={onChange}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+                { value: "suspended", label: "Suspended" }
+              ]}
+            />
           </div>
         </form>
       </Modal>
@@ -246,22 +276,6 @@ export default function StudentsManagement() {
 
 function Th({ title }) {
   return <th className="text-left text-xs font-semibold text-slate-500 py-2 px-4 uppercase">{title}</th>;
-}
-
-function Field({ label, name, value, onChange, required, type = "text" }) {
-  return (
-    <div>
-      <label className="block text-sm text-slate-700 mb-2">{label}</label>
-      <input
-        name={name}
-        type={type}
-        value={value}
-        onChange={onChange}
-        required={required}
-        className="w-full px-3 py-2 border rounded-lg"
-      />
-    </div>
-  );
 }
 
 function IconBtn({ icon, onClick }) {

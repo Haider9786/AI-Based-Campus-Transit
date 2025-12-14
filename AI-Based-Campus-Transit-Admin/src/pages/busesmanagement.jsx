@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Bus, MapPin, Wrench, User, Activity, Plus, Search, Edit, Trash2, Save, X } from "lucide-react";
+import { Bus, MapPin, Wrench, User, Activity, Plus, Search, Edit, Trash2 } from "lucide-react";
 import { busApi } from "../services/api";
-import Modal from "../components/Modal";
+import Modal, { FormField } from "../components/Modal";
 
 const emptyForm = {
   code: "",
@@ -284,67 +284,86 @@ export default function BusesManagement() {
 
       <Modal
         open={showForm}
-        title={editingId ? "Edit Bus" : "Add Bus"}
+        title="Bus"
         onClose={() => {
           setEditingId(null);
           setForm(emptyForm);
           setShowForm(false);
         }}
+        width="max-w-3xl"
+        editingId={editingId}
+        saving={saving}
       >
-        <form onSubmit={editingId ? handleUpdate : handleCreate} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Field label="Bus Code" name="code" value={form.code} onChange={onChange} required />
-            <Field label="Number Plate" name="numberPlate" value={form.numberPlate} onChange={onChange} required />
-            <Field label="Model" name="model" value={form.model} onChange={onChange} />
-            <Field label="Capacity" name="capacity" value={form.capacity} onChange={onChange} type="number" />
-            <Field label="Mileage (km)" name="mileageKm" value={form.mileageKm} onChange={onChange} type="number" />
-            <div>
-              <label className="block text-sm text-slate-700 mb-2">Status</label>
-              <select name="status" value={form.status} onChange={onChange} className="w-full px-3 py-2 border rounded-lg">
-                <option value="active">Active</option>
-                <option value="maintenance">Maintenance</option>
-                <option value="reserve">Reserve</option>
-              </select>
-            </div>
-            <Field label="Last Service" name="lastServiceAt" value={form.lastServiceAt} onChange={onChange} type="date" />
-            <Field label="Next Service" name="nextServiceDueAt" value={form.nextServiceDueAt} onChange={onChange} type="date" />
-          </div>
-
-          <div className="flex gap-3">
-            <button type="submit" disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50">
-              <Save className="w-4 h-4" /> {editingId ? "Update Bus" : "Add Bus"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setForm(emptyForm);
-                setShowForm(false);
-              }}
-              className="flex items-center gap-2 px-4 py-2 border rounded-lg"
-            >
-              <X className="w-4 h-4" /> Cancel
-            </button>
+        <form id="modal-form" onSubmit={editingId ? handleUpdate : handleCreate} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              label="Bus Code"
+              name="code"
+              value={form.code}
+              onChange={onChange}
+              required
+              placeholder="Enter bus code"
+            />
+            <FormField
+              label="Number Plate"
+              name="numberPlate"
+              value={form.numberPlate}
+              onChange={onChange}
+              required
+              placeholder="Enter number plate"
+            />
+            <FormField
+              label="Model"
+              name="model"
+              value={form.model}
+              onChange={onChange}
+              placeholder="Enter bus model"
+            />
+            <FormField
+              label="Capacity"
+              name="capacity"
+              type="number"
+              value={form.capacity}
+              onChange={onChange}
+              placeholder="Enter seating capacity"
+            />
+            <FormField
+              label="Mileage (km)"
+              name="mileageKm"
+              type="number"
+              value={form.mileageKm}
+              onChange={onChange}
+              placeholder="Enter current mileage"
+            />
+            <FormField
+              label="Status"
+              name="status"
+              type="select"
+              value={form.status}
+              onChange={onChange}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "maintenance", label: "Maintenance" },
+                { value: "inactive", label: "Inactive" }
+              ]}
+            />
+            <FormField
+              label="Last Service Date"
+              name="lastServiceAt"
+              type="date"
+              value={form.lastServiceAt}
+              onChange={onChange}
+            />
+            <FormField
+              label="Next Service Due"
+              name="nextServiceDueAt"
+              type="date"
+              value={form.nextServiceDueAt}
+              onChange={onChange}
+            />
           </div>
         </form>
       </Modal>
-    </div>
-  );
-}
-
-
-function Field({ label, name, value, onChange, required, type = "text" }) {
-  return (
-    <div>
-      <label className="block text-sm text-slate-700 mb-2">{label}</label>
-      <input
-        name={name}
-        type={type}
-        value={value}
-        onChange={onChange}
-        required={required}
-        className="w-full px-3 py-2 border rounded-lg"
-      />
     </div>
   );
 }
