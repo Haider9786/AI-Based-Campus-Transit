@@ -3,14 +3,14 @@ import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 
 // Import all pages
-import { DashboardHome } from "../pages/dashboardhome";
+import  DashboardHome  from "../pages/dashboardhome";
 import StudentsManagement from "../pages/studentsmanagement";
 import DriversManagement from "../pages/driversmanagement";
 import BusesManagement from "../pages/busesmanagement";
 import RoutesScheduling from "../pages/routesscheduling";
 import LiveTracking from "../pages/livetracking";
 import QRVerificationLogs from "../pages/qrverificationlogs";
-import { ComplaintsFeedback } from "../pages/complaintsfeedback";
+import  ComplaintsFeedback  from "../pages/complaintsfeedback";
 import FeeManagement from "../pages/feemanagement";
 import PredictiveMaintenance from "../pages/predictivemaintenance";
 import AttendancePayroll from "../pages/attendancepayroll";

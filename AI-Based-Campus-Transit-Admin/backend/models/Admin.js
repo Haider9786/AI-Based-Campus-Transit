@@ -5,11 +5,21 @@ const adminSchema = new mongoose.Schema(
 	{
 		name: { type: String, required: true },
 		email: { type: String, required: true, unique: true, lowercase: true },
+		phone: String,
+		department: String,
 		role: {
 			type: String,
 			enum: ['admin', 'manager'],
 			default: 'admin',
 		},
+		notificationPrefs: {
+			sos: { type: Boolean, default: true },
+			maintenance: { type: Boolean, default: true },
+			complaints: { type: Boolean, default: true },
+			feePayments: { type: Boolean, default: false },
+			emailSummaries: { type: Boolean, default: true },
+		},
+		lastBackupAt: Date,
 		passwordHash: { type: String, required: true },
 	},
 	{ timestamps: true }
