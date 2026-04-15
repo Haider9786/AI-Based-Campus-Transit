@@ -72,7 +72,7 @@ function Sidebar({ activeScreen, setActiveScreen, isOpen }) {
 
           {isOpen && (
             <div>
-              <h1 className="text-white font-semibold">Campus Transit</h1>
+              <h1 className="text-white font-semibold">AI Campus Transit</h1>
               <p className="text-xs text-slate-400">Admin Dashboard</p>
             </div>
           )}

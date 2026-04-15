@@ -89,7 +89,7 @@ export default function ReportsAnalytics() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-600 text-sm">Total Revenue</p>
-              <h2 className="text-slate-900 mt-2">$1.28M</h2>
+              <h2 className="text-slate-900 mt-2">PKR 1.28M</h2>
               <div className="flex items-center gap-1 mt-2">
                 <TrendingUp className="w-4 h-4 text-green-600" />
                 <span className="text-sm text-green-600">+12.5%</span>
@@ -270,8 +270,8 @@ export default function ReportsAnalytics() {
         <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6">
           <h4 className="text-green-900 mb-4">Financial Summary</h4>
           <ul className="space-y-2 text-green-800 text-sm">
-            <li>• Total revenue: $1.28M</li>
-            <li>• Monthly expenses: $187K</li>
+            <li>• Total revenue: PKR 1.28M</li>
+            <li>• Monthly expenses: PKR 187K</li>
             <li>• Operating profit: 23.4%</li>
             <li>• 95.5% payment collection rate</li>
           </ul>

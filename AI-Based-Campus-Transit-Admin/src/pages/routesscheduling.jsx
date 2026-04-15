@@ -1,27 +1,53 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Clock, Plus, Edit, Sparkles } from 'lucide-react';
-import { routeApi } from '../services/api';
+import { MapPin, Clock, Plus, Edit, Sparkles, Users, Bus, User, Calendar } from 'lucide-react';
+import { routeApi, driverApi, busApi } from '../services/api';
 import Modal, { FormField } from '../components/Modal';
 
 const emptyForm = { code: '', name: '', description: '', distanceKm: '' };
+const emptyAssignmentForm = { busId: '', driverId: '', effectiveFrom: '', effectiveTo: '', isPrimary: true };
 
 export function RoutesScheduling() {
   const [routes, setRoutes] = useState([]);
+  const [drivers, setDrivers] = useState([]);
+  const [buses, setBuses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [form, setForm] = useState(emptyForm);
+  const [assignmentForm, setAssignmentForm] = useState(emptyAssignmentForm);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [showAssignmentForm, setShowAssignmentForm] = useState(false);
+  const [selectedRoute, setSelectedRoute] = useState(null);
+  const [assignments, setAssignments] = useState([]);
+
+  const activeRoutesCount = routes.filter((r) => r.isActive).length;
 
   const load = async () => {
     try {
       setError('');
-      const data = await routeApi.list();
-      setRoutes(data);
+      const [routesData, driversData, busesData] = await Promise.all([
+        routeApi.list(),
+        driverApi.list(),
+        busApi.list()
+      ]);
+      console.log('Loaded data:', { routes: routesData, drivers: driversData, buses: busesData });
+      setRoutes(routesData);
+      setDrivers(driversData);
+      setBuses(busesData);
     } catch (err) {
-      setError(err.message || 'Failed to load routes');
+      console.error('Load error:', err);
+      setError(err.message || 'Failed to load data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadAssignments = async (routeId) => {
+    try {
+      const data = await routeApi.getAssignments(routeId);
+      setAssignments(data);
+    } catch (err) {
+      console.error('Failed to load assignments:', err);
     }
   };
 
@@ -30,6 +56,10 @@ export function RoutesScheduling() {
   }, []);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onAssignmentChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setAssignmentForm({ ...assignmentForm, [name]: type === 'checkbox' ? checked : value });
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -44,6 +74,35 @@ export function RoutesScheduling() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCreateAssignment = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await routeApi.createAssignment(selectedRoute._id, {
+        ...assignmentForm,
+        effectiveFrom: new Date(assignmentForm.effectiveFrom),
+        effectiveTo: assignmentForm.effectiveTo ? new Date(assignmentForm.effectiveTo) : undefined
+      });
+      setAssignmentForm(emptyAssignmentForm);
+      setShowAssignmentForm(false);
+      await loadAssignments(selectedRoute._id);
+    } catch (err) {
+      setError(err.message || 'Assignment failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openAssignmentForm = (route) => {
+    console.log('Opening assignment form for route:', route);
+    console.log('Available drivers:', drivers);
+    console.log('Available buses:', buses);
+    setSelectedRoute(route);
+    setAssignmentForm(emptyAssignmentForm);
+    setShowAssignmentForm(true);
+    loadAssignments(route._id);
   };
 
   return (
@@ -77,8 +136,8 @@ export function RoutesScheduling() {
 
       {/* Stats Section */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <StatCard title="Total Routes" value="12" />
-        <StatCard title="Active Routes" value="10" />
+        <StatCard title="Total Routes" value={routes.length} />
+        <StatCard title="Active Routes" value={activeRoutesCount} />
         <StatCard title="Total Stops" value="95" />
         <StatCard title="Avg On-Time %" value="92%" />
       </div>
@@ -89,7 +148,13 @@ export function RoutesScheduling() {
           <p className="text-slate-600">Loading routes...</p>
         ) : routes.length ? (
           routes.map((route) => (
-            <RouteCard key={route._id} route={route} />
+            <RouteCard 
+              key={route._id} 
+              route={route} 
+              onAssign={() => openAssignmentForm(route)}
+              assignments={assignments}
+              selectedRoute={selectedRoute}
+            />
           ))
         ) : (
           <p className="text-slate-600">No routes yet.</p>
@@ -148,6 +213,105 @@ export function RoutesScheduling() {
         </form>
       </Modal>
 
+      {/* Assignment Modal */}
+      <Modal
+        open={showAssignmentForm}
+        title={`Assign Bus & Driver - ${selectedRoute?.name}`}
+        onClose={() => {
+          setAssignmentForm(emptyAssignmentForm);
+          setShowAssignmentForm(false);
+          setSelectedRoute(null);
+        }}
+        width="max-w-2xl"
+        editingId={null}
+        saving={saving}
+      >
+        <form id="modal-form" onSubmit={handleCreateAssignment} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              label="Bus"
+              name="busId"
+              value={assignmentForm.busId}
+              onChange={onAssignmentChange}
+              required
+              type="select"
+            >
+              <option value="">Select a bus</option>
+              {buses.map(bus => (
+                <option key={bus._id} value={bus._id}>{bus.code} - {bus.make} {bus.model}</option>
+              ))}
+            </FormField>
+            
+            <FormField
+              label="Driver"
+              name="driverId"
+              value={assignmentForm.driverId}
+              onChange={onAssignmentChange}
+              required
+              type="select"
+            >
+              <option value="">Select a driver</option>
+              {drivers.filter(d => d.status === 'active').map(driver => (
+                <option key={driver._id} value={driver._id}>{driver.name} - {driver.phone}</option>
+              ))}
+            </FormField>
+            
+            <FormField
+              label="Effective From"
+              name="effectiveFrom"
+              type="date"
+              value={assignmentForm.effectiveFrom}
+              onChange={onAssignmentChange}
+              required
+            />
+            
+            <FormField
+              label="Effective To (Optional)"
+              name="effectiveTo"
+              type="date"
+              value={assignmentForm.effectiveTo}
+              onChange={onAssignmentChange}
+            />
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="isPrimary"
+              id="isPrimary"
+              checked={assignmentForm.isPrimary}
+              onChange={onAssignmentChange}
+              className="rounded border-slate-300"
+            />
+            <label htmlFor="isPrimary" className="text-sm text-slate-700">Primary Assignment</label>
+          </div>
+          
+          {/* Current Assignments */}
+          {assignments.length > 0 && (
+            <div className="mt-6">
+              <h4 className="text-sm font-medium text-slate-900 mb-3">Current Assignments</h4>
+              <div className="space-y-2">
+                {assignments.map(assignment => (
+                  <div key={assignment._id} className="p-3 bg-slate-50 rounded-lg text-sm">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <span className="font-medium">{assignment.busId?.code} - {assignment.busId?.make}</span>
+                        <span className="text-slate-600 mx-2">•</span>
+                        <span>{assignment.driverId?.name}</span>
+                      </div>
+                      <span className="text-slate-500">
+                        {new Date(assignment.effectiveFrom).toLocaleDateString()}
+                        {assignment.effectiveTo && ` - ${new Date(assignment.effectiveTo).toLocaleDateString()}`}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
+      </Modal>
+
     </div>
   );
 }
@@ -165,9 +329,12 @@ function StatCard({ title, value }) {
 }
 
 /* --- Reusable Route Card Component --- */
-function RouteCard({ route }) {
+function RouteCard({ route, onAssign, assignments, selectedRoute }) {
+  const isActive = selectedRoute?._id === route._id;
+  const routeAssignments = assignments.filter(a => a.routeId === route._id);
+  
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div className={`bg-white rounded-xl shadow-sm border ${isActive ? 'border-blue-300' : 'border-slate-200'} p-6`}>
       
       {/* Header Row */}
       <div className="flex items-start justify-between mb-6">
@@ -181,10 +348,19 @@ function RouteCard({ route }) {
           </div>
         </div>
 
-        <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg text-slate-400 cursor-not-allowed" disabled>
-          <Edit className="w-4 h-4" />
-          Edit (coming soon)
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={onAssign}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all"
+          >
+            <Users className="w-4 h-4" />
+            Assign
+          </button>
+          <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg text-slate-400 cursor-not-allowed" disabled>
+            <Edit className="w-4 h-4" />
+            Edit (coming soon)
+          </button>
+        </div>
       </div>
 
       {/* Route Stats */}
@@ -192,9 +368,36 @@ function RouteCard({ route }) {
         <RouteInfo title="Distance" value={route.distanceKm ? `${route.distanceKm} km` : '-'} color="orange" />
         <RouteInfo title="Active" value={route.isActive ? 'Yes' : 'No'} color="green" />
         <RouteInfo title="Created" value={route.createdAt ? route.createdAt.slice(0, 10) : '-'} color="blue" />
-        <RouteInfo title="Updated" value={route.updatedAt ? route.updatedAt.slice(0, 10) : '-'} color="purple" />
+        <RouteInfo title="Assignments" value={routeAssignments.length} color="purple" />
       </div>
-
+      
+      {/* Current Assignments Summary */}
+      {routeAssignments.length > 0 && (
+        <div className="mt-4 p-3 bg-slate-50 rounded-lg">
+          <h4 className="text-sm font-medium text-slate-900 mb-2">Current Assignments</h4>
+          <div className="space-y-1">
+            {routeAssignments.slice(0, 2).map(assignment => (
+              <div key={assignment._id} className="flex items-center gap-4 text-sm text-slate-600">
+                <div className="flex items-center gap-1">
+                  <Bus className="w-3 h-3" />
+                  <span>{assignment.busId?.code}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <User className="w-3 h-3" />
+                  <span>{assignment.driverId?.name}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  <span>{new Date(assignment.effectiveFrom).toLocaleDateString()}</span>
+                </div>
+              </div>
+            ))}
+            {routeAssignments.length > 2 && (
+              <p className="text-xs text-slate-500">+{routeAssignments.length - 2} more assignments</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

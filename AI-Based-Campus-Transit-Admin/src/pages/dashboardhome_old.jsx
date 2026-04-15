@@ -22,7 +22,7 @@ export function DashboardHome() {
 const [now, setNow] = useState(new Date());
 
 useEffect(() => {
-  const id = setInterval(() => setNow(new Date()), 60_000); // update every minute
+  const id = setInterval(() => setNow(new Date()), 60_000); 
   return () => clearInterval(id);
 }, []);
 

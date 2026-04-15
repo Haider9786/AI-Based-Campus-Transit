@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
 const driverSchema = new mongoose.Schema(
   {
@@ -12,8 +13,19 @@ const driverSchema = new mongoose.Schema(
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
     hireDate: Date,
     baseSalary: Number,
+    passwordHash: String, // For mobile app authentication
+    assignedBusId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bus' },
   },
   { timestamps: true }
 );
+
+// Compare password method for login
+driverSchema.methods.comparePassword = async function(password) {
+  if (!this.passwordHash) {
+    // Default: use licenseNo as password for first login
+    return password === this.licenseNo;
+  }
+  return bcrypt.compare(password, this.passwordHash);
+};
 
 module.exports = mongoose.model('Driver', driverSchema);

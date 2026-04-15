@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, Plus, Phone, Eye, Trash2, Edit } from 'lucide-react';
+import { Search, Plus, Phone, Eye, Trash2, Edit, Key, Copy, Check } from 'lucide-react';
 import Modal, { FormField } from '../components/Modal';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { driverApi } from '../services/api';
@@ -31,6 +31,9 @@ export function DriversManagement() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [credentials, setCredentials] = useState(null);
+  const [showCredentials, setShowCredentials] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const loadDrivers = async () => {
     try {
@@ -56,15 +59,41 @@ export function DriversManagement() {
     e.preventDefault();
     setSaving(true);
     try {
-      await driverApi.create(form);
+      const result = await driverApi.create(form);
       setForm(emptyForm);
       setShowForm(false);
+      // Show credentials modal with generated password
+      if (result.credentials) {
+        setCredentials(result.credentials);
+        setShowCredentials(true);
+      }
       await loadDrivers();
     } catch (err) {
       setError(err.message || 'Create failed');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleResetPassword = async (driver) => {
+    if (!window.confirm(`Reset password for ${driver.name}?`)) return;
+    try {
+      const result = await driverApi.resetPassword(driver._id);
+      if (result.credentials) {
+        setCredentials(result.credentials);
+        setShowCredentials(true);
+      }
+    } catch (err) {
+      setError(err.message || 'Password reset failed');
+    }
+  };
+
+  const copyCredentials = () => {
+    if (!credentials) return;
+    const text = `Driver Login Credentials\n\nEmail: ${credentials.email || 'N/A'}\nPhone: ${credentials.phone || 'N/A'}\nPassword: ${credentials.password}\n\nNote: ${credentials.note}`;
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const startEdit = (driver) => {
@@ -181,6 +210,7 @@ export function DriversManagement() {
                   driver={driver}
                   onEdit={() => startEdit(driver)}
                   onDelete={() => handleDelete(driver._id)}
+                  onResetPassword={() => handleResetPassword(driver)}
                 />
               ))}
               {!filtered.length && <p className="text-slate-600">No drivers match your search.</p>}
@@ -287,6 +317,64 @@ export function DriversManagement() {
           </div>
         </form>
       </Modal>
+
+      {/* Credentials Modal */}
+      {showCredentials && credentials && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center">
+                <Key className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900">Driver Credentials</h3>
+                <p className="text-sm text-slate-600">Save these credentials securely</p>
+              </div>
+            </div>
+            
+            <div className="bg-slate-50 rounded-lg p-4 space-y-3 mb-4">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-600 text-sm">Email:</span>
+                <span className="text-slate-900 font-medium">{credentials.email || 'N/A'}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-600 text-sm">Phone:</span>
+                <span className="text-slate-900 font-medium">{credentials.phone || 'N/A'}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-600 text-sm">Password:</span>
+                <span className="text-slate-900 font-mono font-bold text-lg">{credentials.password}</span>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+              <p className="text-amber-800 text-sm">
+                <strong>Important:</strong> {credentials.note}
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={copyCredentials}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors"
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Copied!' : 'Copy All'}
+              </button>
+              <button
+                onClick={() => {
+                  setShowCredentials(false);
+                  setCredentials(null);
+                  setCopied(false);
+                }}
+                className="flex-1 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -300,7 +388,7 @@ function StatCard({ label, value }) {
   );
 }
 
-function DriverCard({ driver, onEdit, onDelete }) {
+function DriverCard({ driver, onEdit, onDelete, onResetPassword }) {
   return (
     <div className="flex items-center justify-between p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
       <div className="flex items-center gap-4">
@@ -327,6 +415,13 @@ function DriverCard({ driver, onEdit, onDelete }) {
           {driver.status}
         </span>
         <div className="flex items-center gap-2">
+          <button 
+            className="p-2 hover:bg-amber-50 rounded-lg transition-colors" 
+            onClick={onResetPassword}
+            title="Reset Password"
+          >
+            <Key className="w-4 h-4 text-amber-600" />
+          </button>
           <button className="p-2 hover:bg-blue-50 rounded-lg transition-colors" onClick={onEdit}>
             <Edit className="w-4 h-4 text-blue-600" />
           </button>

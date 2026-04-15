@@ -1,19 +1,66 @@
-import { MapPin, Bus, Phone, Clock } from "lucide-react";
-
-const activeBuses = [
-  { id: "BUS012", number: "Bus #12", route: "Route A", driver: "John Smith", phone: "+1 234-567-9001", location: "North Plaza", eta: "5 min", passengers: 42, status: "on-route" },
-  { id: "BUS005", number: "Bus #5", route: "Route B", driver: "Maria Garcia", phone: "+1 234-567-9002", location: "Market Street", eta: "12 min", passengers: 38, status: "on-route" },
-  { id: "BUS018", number: "Bus #18", route: "Route C", driver: "David Lee", phone: "+1 234-567-9003", location: "Tech Park", eta: "8 min", passengers: 35, status: "on-route" },
-  { id: "BUS023", number: "Bus #23", route: "Route D", driver: "Sarah Wilson", phone: "+1 234-567-9005", location: "West Terminal", eta: "15 min", passengers: 28, status: "delayed" }
-];
+import { useEffect, useMemo, useState } from "react";
+import { MapPin, Bus, Phone, Clock, RefreshCw } from "lucide-react";
+import { telemetryApi } from "../services/api";
 
 export default function LiveTracking() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [items, setItems] = useState([]);
+
+  const load = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      const data = await telemetryApi.latest();
+      setItems(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e?.message || 'Failed to load live tracking data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    const id = setInterval(load, 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const activeBuses = useMemo(() => {
+    return items.map((it) => {
+      const bus = it?.bus;
+      const telemetry = it?.telemetry;
+      const assignment = it?.assignment;
+
+      const coords = telemetry?.location?.coordinates;
+      const lat = Array.isArray(coords) && coords.length === 2 ? coords[1] : null;
+      const lng = Array.isArray(coords) && coords.length === 2 ? coords[0] : null;
+
+      return {
+        id: bus?._id,
+        number: bus?.code || '-',
+        route: assignment?.routeId?.name || '-',
+        driver: assignment?.driverId?.name || '-',
+        phone: assignment?.driverId?.phone || '',
+        location: lat != null && lng != null ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Unknown',
+        eta: telemetry?.recordedAt ? new Date(telemetry.recordedAt).toLocaleTimeString() : '-',
+        passengers: '-',
+        status: 'on-route',
+      };
+    });
+  }, [items]);
+
+  const delayedCount = 0;
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-slate-900">Live Bus Tracking</h1>
         <p className="text-slate-600 mt-1">Real-time location monitoring for all active buses</p>
       </div>
+
+      {error && (
+        <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
@@ -26,13 +73,24 @@ export default function LiveTracking() {
               <h3 className="text-slate-900 mb-2">Live Map View</h3>
               <p className="text-slate-600">Real-time GPS tracking of all active buses</p>
 
+              <div className="mt-4">
+                <button
+                  onClick={load}
+                  disabled={loading}
+                  className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors text-sm disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+
               <div className="mt-6 grid grid-cols-2 gap-4 max-w-md mx-auto">
                 <div className="p-4 bg-white rounded-lg shadow-sm">
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
                     <span className="text-sm text-slate-700">Active Buses</span>
                   </div>
-                  <p className="text-slate-900">38</p>
+                  <p className="text-slate-900">{activeBuses.length}</p>
                 </div>
 
                 <div className="p-4 bg-white rounded-lg shadow-sm">
@@ -40,7 +98,7 @@ export default function LiveTracking() {
                     <div className="w-3 h-3 bg-red-500 rounded-full"></div>
                     <span className="text-sm text-slate-700">Delayed</span>
                   </div>
-                  <p className="text-slate-900">3</p>
+                  <p className="text-slate-900">{delayedCount}</p>
                 </div>
               </div>
             </div>
@@ -50,6 +108,8 @@ export default function LiveTracking() {
         {/* Active Bus List */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <h3 className="text-slate-900 mb-4">Active Buses</h3>
+
+          {loading && <p className="text-slate-600">Loading buses...</p>}
 
           <div className="space-y-3 max-h-[550px] overflow-y-auto">
             {activeBuses.map((bus) => (
@@ -112,7 +172,11 @@ export default function LiveTracking() {
                 <div className="pt-3 border-t border-slate-200">
                   <p className="text-xs text-slate-600 mb-1">Driver: {bus.driver}</p>
 
-                  <button className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors text-sm">
+                  <button
+                    onClick={() => bus.phone && window.open(`tel:${bus.phone}`)}
+                    disabled={!bus.phone}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors text-sm disabled:opacity-50"
+                  >
                     <Phone className="w-4 h-4" />
                     Contact Driver
                   </button>

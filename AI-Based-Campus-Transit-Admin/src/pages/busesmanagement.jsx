@@ -105,6 +105,9 @@ export default function BusesManagement() {
     return b.code?.toLowerCase().includes(q) || b.numberPlate?.toLowerCase().includes(q) || b.model?.toLowerCase().includes(q);
   });
 
+  const activeCount = buses.filter((b) => b.status === "active").length;
+  const maintenanceCount = buses.filter((b) => b.status === "maintenance").length;
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -135,7 +138,7 @@ export default function BusesManagement() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-600 text-sm">Active Buses</p>
-              <h2 className="text-slate-900 mt-2">38</h2>
+              <h2 className="text-slate-900 mt-2">{activeCount}</h2>
             </div>
             <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-gradient-to-br from-green-500 to-green-600">
               <Activity className="w-6 h-6 text-white" />
@@ -147,7 +150,7 @@ export default function BusesManagement() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-600 text-sm">Under Maintenance</p>
-              <h2 className="text-slate-900 mt-2">4</h2>
+              <h2 className="text-slate-900 mt-2">{maintenanceCount}</h2>
             </div>
             <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-gradient-to-br from-orange-500 to-orange-600">
               <Wrench className="w-6 h-6 text-white" />

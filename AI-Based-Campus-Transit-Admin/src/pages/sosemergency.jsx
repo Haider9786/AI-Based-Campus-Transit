@@ -15,60 +15,18 @@ import {
   RefreshCw
 } from "lucide-react";
 
+import { sosApi } from "../services/api";
+
 /* Map view removed: Leaflet imports and marker icon configuration are no longer needed */
 
-/* -------------------------
-  Mock data (you can replace with API)
-  ------------------------- */
-const initialAlerts = [
-  {
-    id: "SOS-001",
-    studentName: "Sarah Johnson",
-    studentId: "ST2847",
-    busNo: "Bus #12",
-    location: { lat: 40.7128, lng: -74.006, address: "Near Central Park, 5th Avenue" },
-    timestamp: "2025-11-24 10:45 AM",
-    status: "pending",
-    priority: "high",
-    timeElapsed: "2 minutes ago",
-    studentPhone: "+1 234-567-8901",
-    driverName: "John Smith",
-    driverPhone: "+1 234-567-9001",
-  },
-  {
-    id: "SOS-002",
-    studentName: "Michael Chen",
-    studentId: "ST2846",
-    busNo: "Bus #5",
-    location: { lat: 40.7589, lng: -73.9851, address: "Times Square Area" },
-    timestamp: "2025-11-24 10:30 AM",
-    status: "responding",
-    priority: "high",
-    timeElapsed: "15 minutes ago",
-    studentPhone: "+1 234-567-8902",
-    driverName: "Maria Garcia",
-    driverPhone: "+1 234-567-9002",
-  },
-  {
-    id: "SOS-003",
-    studentName: "Emma Davis",
-    studentId: "ST2845",
-    busNo: "Bus #18",
-    location: { lat: 40.7484, lng: -73.9857, address: "Brooklyn Bridge Area" },
-    timestamp: "2025-11-24 09:45 AM",
-    status: "resolved",
-    priority: "medium",
-    timeElapsed: "1 hour ago",
-    studentPhone: "+1 234-567-8903",
-    driverName: "David Lee",
-    driverPhone: "+1 234-567-9003",
-  },
-];
-
 export default function SOSEmergency() {
-  const [alerts, setAlerts] = useState(initialAlerts);
+  const [alerts, setAlerts] = useState([]);
   const [selected, setSelected] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   // UI state
   const [search, setSearch] = useState("");
@@ -84,6 +42,56 @@ export default function SOSEmergency() {
       total: alerts.length,
     };
   }, [alerts]);
+
+  const load = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      const data = await sosApi.list();
+
+      const list = Array.isArray(data) ? data : [];
+      const mapped = list.map((a) => {
+        const raised = a.raisedAt ? new Date(a.raisedAt) : null;
+        const minutesAgo = raised ? Math.max(0, Math.floor((Date.now() - raised.getTime()) / 60000)) : null;
+        const timeElapsed =
+          minutesAgo === null ? '-' : minutesAgo < 60 ? `${minutesAgo} minutes ago` : `${Math.floor(minutesAgo / 60)} hours ago`;
+
+        const coords = a?.location?.coordinates;
+        const lat = Array.isArray(coords) && coords.length === 2 ? coords[1] : null;
+        const lng = Array.isArray(coords) && coords.length === 2 ? coords[0] : null;
+
+        return {
+          _id: a._id,
+          id: a.code || a._id,
+          studentName: a.studentId?.name || 'Unknown Student',
+          studentId: a.studentId?.code || '-',
+          busNo: a.busId?.code || '-',
+          location: {
+            lat,
+            lng,
+            address: a.addressText || 'Unknown location',
+          },
+          timestamp: raised ? raised.toLocaleString() : '-',
+          status: a.status,
+          priority: a.priority,
+          timeElapsed,
+          studentPhone: a.studentId?.phone || '',
+          driverName: '',
+          driverPhone: '',
+        };
+      });
+
+      setAlerts(mapped);
+    } catch (e) {
+      setError(e?.message || 'Failed to load SOS alerts');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
 
   // broadcast active SOS count (pending + responding) so other components (e.g., Sidebar) can show a live badge
   useEffect(() => {
@@ -122,11 +130,24 @@ export default function SOSEmergency() {
     setShowDetail(true);
   };
 
-  // mark resolved locally (for demo)
-  const handleMarkResolved = (id) => {
-    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, status: "resolved" } : a)));
-    setShowDetail(false);
-    setSelected(null);
+  // mark resolved (persist)
+  const handleMarkResolved = async (id) => {
+    const alert = alerts.find((a) => a.id === id);
+    const dbId = alert?._id;
+    if (!dbId) return;
+    if (!window.confirm('Mark this SOS alert as resolved?')) return;
+
+    try {
+      setSaving(true);
+      await sosApi.update(dbId, { status: 'resolved', resolvedAt: new Date().toISOString() });
+      await load();
+      setShowDetail(false);
+      setSelected(null);
+    } catch (e) {
+      setError(e?.message || 'Failed to resolve SOS alert');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // call (demo)
@@ -152,10 +173,23 @@ export default function SOSEmergency() {
         <div className="flex items-center gap-3">
           <div className="text-right">
             <p className="text-sm text-slate-600">Live SOS</p>
-            <p className="text-slate-900">Static demo data</p>
+            <p className="text-slate-900">{loading ? 'Loading...' : 'Live data'}</p>
           </div>
+
+          <button
+            onClick={load}
+            disabled={loading}
+            className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50"
+            title="Refresh"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
+
+      {error && (
+        <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
+      )}
 
       {/* Stats / Filters */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
@@ -221,6 +255,8 @@ export default function SOSEmergency() {
         <div className="bg-white rounded-xl p-4 border border-slate-200 overflow-auto">
           <h3 className="text-slate-900 mb-3">All Alerts</h3>
 
+          {loading && <p className="text-slate-600">Loading alerts...</p>}
+
           {/* Responsive: table for lg up, cards for small */}
           <div className="hidden lg:block">
             <table className="w-full">
@@ -279,6 +315,7 @@ export default function SOSEmergency() {
                         </button>
                         <button
                           onClick={() => handleCall(a.studentPhone)}
+                          disabled={!a.studentPhone}
                           className="px-3 py-1 rounded bg-cyan-600 text-white hover:bg-cyan-700 text-sm"
                         >
                           Call
@@ -286,7 +323,8 @@ export default function SOSEmergency() {
                         {a.status !== "resolved" && (
                           <button
                             onClick={() => handleMarkResolved(a.id)}
-                            className="px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700 text-sm"
+                            disabled={saving}
+                            className="px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700 text-sm disabled:opacity-50"
                           >
                             Resolve
                           </button>
@@ -328,6 +366,7 @@ export default function SOSEmergency() {
                       </button>
                       <button
                         onClick={() => handleCall(a.studentPhone)}
+                        disabled={!a.studentPhone}
                         className="px-3 py-1 rounded bg-cyan-600 text-white hover:bg-cyan-700 text-sm"
                       >
                         Call
@@ -335,7 +374,8 @@ export default function SOSEmergency() {
                       {a.status !== "resolved" && (
                         <button
                           onClick={() => handleMarkResolved(a.id)}
-                          className="px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700 text-sm"
+                          disabled={saving}
+                          className="px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700 text-sm disabled:opacity-50"
                         >
                           Resolve
                         </button>
@@ -384,10 +424,11 @@ export default function SOSEmergency() {
 
                 <div className="bg-slate-50 rounded p-4">
                   <h4 className="font-medium mb-2 flex items-center gap-2"><Bus className="w-4 h-4 text-blue-600" /> Driver / Bus</h4>
-                  <div className="text-sm text-slate-700">Driver: {selected.driverName}</div>
-                  <div className="text-sm text-slate-700">Contact: <button onClick={() => handleCall(selected.driverPhone)} className="text-cyan-600 underline">{selected.driverPhone}</button></div>
+                  <div className="text-sm text-slate-700">Bus: {selected.busNo}</div>
+                  <div className="text-sm text-slate-700">Driver: {selected.driverName || 'Not available'}</div>
+                  <div className="text-sm text-slate-700">Contact: {selected.driverPhone ? <button onClick={() => handleCall(selected.driverPhone)} className="text-cyan-600 underline">{selected.driverPhone}</button> : 'Not available'}</div>
                   <div className="mt-2">
-                    <button onClick={() => handleCall(selected.driverPhone)} className="px-3 py-2 bg-blue-600 text-white rounded">Call Driver</button>
+                    <button onClick={() => handleCall(selected.driverPhone)} disabled={!selected.driverPhone} className="px-3 py-2 bg-blue-600 text-white rounded disabled:opacity-50">Call Driver</button>
                   </div>
                 </div>
               </div>
@@ -399,6 +440,7 @@ export default function SOSEmergency() {
                   <button
                     className="px-3 py-2 bg-red-600 text-white rounded"
                     onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${selected.location.lat},${selected.location.lng}`)}
+                    disabled={selected.location.lat == null || selected.location.lng == null}
                   >
                     <Navigation className="w-4 h-4 inline" /> Directions
                   </button>
@@ -423,7 +465,7 @@ export default function SOSEmergency() {
 
               <div className="flex gap-2">
                 {selected.status !== "resolved" && (
-                  <button onClick={() => handleMarkResolved(selected.id)} className="flex-1 px-4 py-3 bg-green-600 text-white rounded">Mark Resolved</button>
+                  <button onClick={() => handleMarkResolved(selected.id)} disabled={saving} className="flex-1 px-4 py-3 bg-green-600 text-white rounded disabled:opacity-50">Mark Resolved</button>
                 )}
                 <button onClick={() => setShowDetail(false)} className="px-6 py-3 border rounded">Close</button>
               </div>

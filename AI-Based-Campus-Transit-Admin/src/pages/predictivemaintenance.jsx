@@ -1,13 +1,7 @@
-import { Wrench, AlertTriangle, CheckCircle, Calendar } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Wrench, AlertTriangle, CheckCircle, Calendar, RefreshCw } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-
-const maintenanceAlerts = [
-  { bus: "Bus #7", issue: "Engine oil level critically low", priority: "critical", predictedDate: "2025-11-25", mileage: "61,750 km", lastService: "2025-10-10" },
-  { bus: "Bus #15", issue: "Brake pads need replacement soon", priority: "high", predictedDate: "2025-11-27", mileage: "58,200 km", lastService: "2025-10-15" },
-  { bus: "Bus #23", issue: "AC system showing signs of malfunction", priority: "medium", predictedDate: "2025-11-30", mileage: "52,100 km", lastService: "2025-10-20" },
-  { bus: "Bus #8", issue: "Tire pressure monitoring alert", priority: "medium", predictedDate: "2025-12-02", mileage: "47,800 km", lastService: "2025-10-25" },
-  { bus: "Bus #12", issue: "Routine maintenance due", priority: "low", predictedDate: "2025-12-10", mileage: "45,230 km", lastService: "2025-11-10" }
-];
+import { maintenanceApi } from "../services/api";
 
 const maintenanceTrendData = [
   { month: "Jul", predicted: 8, actual: 7 },
@@ -17,17 +11,94 @@ const maintenanceTrendData = [
   { month: "Nov", predicted: 12, actual: 10 }
 ];
 
-const serviceHistory = [
-  { bus: "Bus #12", service: "Oil Change & Filter Replacement", date: "2025-11-10", cost: "$280", status: "completed" },
-  { bus: "Bus #5", service: "Brake System Inspection", date: "2025-11-15", cost: "$420", status: "completed" },
-  { bus: "Bus #18", service: "AC System Repair", date: "2025-11-08", cost: "$650", status: "completed" },
-  { bus: "Bus #7", service: "Engine Diagnostics", date: "2025-10-10", cost: "$380", status: "completed" }
-];
-
 export default function PredictiveMaintenance() {
-  const criticalCount = maintenanceAlerts.filter(a => a.priority === "critical").length;
-  const highCount = maintenanceAlerts.filter(a => a.priority === "high").length;
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState(null);
+  const [error, setError] = useState('');
+  const [requests, setRequests] = useState([]);
+  const [recentActions, setRecentActions] = useState([]);
+
+  const load = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      const data = await maintenanceApi.listRequests();
+      const list = Array.isArray(data) ? data : [];
+      setRequests(list);
+
+      const top = list.slice(0, 5);
+      const actionLists = await Promise.all(
+        top.map(async (r) => {
+          try {
+            const acts = await maintenanceApi.listActions(r._id);
+            return (Array.isArray(acts) ? acts : []).map((a) => ({
+              ...a,
+              busCode: r.busId?.code,
+            }));
+          } catch {
+            return [];
+          }
+        })
+      );
+      setRecentActions(actionLists.flat().sort((a, b) => new Date(b.performedAt || b.createdAt) - new Date(a.performedAt || a.createdAt)).slice(0, 10));
+    } catch (e) {
+      setError(e?.message || 'Failed to load maintenance data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const maintenanceAlerts = useMemo(() => {
+    return requests.map((r) => {
+      const bus = r.busId;
+      const predicted = r.predictedDueAt ? new Date(r.predictedDueAt) : null;
+      const lastService = bus?.lastServiceAt ? new Date(bus.lastServiceAt) : null;
+      return {
+        _id: r._id,
+        bus: bus?.code || '-',
+        issue: r.issue,
+        priority: r.priority,
+        predictedDate: predicted ? predicted.toISOString().slice(0, 10) : '-',
+        mileage: typeof r.mileageKm === 'number' ? `${r.mileageKm.toLocaleString()} km` : (r.mileageKm ? `${r.mileageKm} km` : '-'),
+        lastService: lastService ? lastService.toISOString().slice(0, 10) : '-',
+        status: r.status,
+      };
+    });
+  }, [requests]);
+
+  const criticalCount = maintenanceAlerts.filter((a) => a.priority === "critical").length;
+  const highCount = maintenanceAlerts.filter((a) => a.priority === "high").length;
   const upcomingCount = maintenanceAlerts.length;
+
+  const handleSchedule = async (alert) => {
+    if (!alert?._id) return;
+    try {
+      setSavingId(alert._id);
+      await maintenanceApi.updateRequest(alert._id, { status: 'in-progress' });
+      await load();
+    } catch (e) {
+      setError(e?.message || 'Failed to schedule maintenance');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const serviceHistory = useMemo(() => {
+    return recentActions.map((a) => {
+      const dt = a.performedAt ? new Date(a.performedAt) : (a.createdAt ? new Date(a.createdAt) : null);
+      return {
+        bus: a.busCode || '-',
+        service: a.action,
+        date: dt ? dt.toISOString().slice(0, 10) : '-',
+        cost: typeof a.cost === 'number' ? `PKR ${a.cost}` : (a.cost ? `PKR ${a.cost}` : '-'),
+        status: 'completed',
+      };
+    });
+  }, [recentActions]);
 
   return (
     <div className="space-y-6">
@@ -38,11 +109,25 @@ export default function PredictiveMaintenance() {
           <p className="text-slate-600 mt-1">AI-powered maintenance prediction and scheduling</p>
         </div>
 
-        <button className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={load}
+            disabled={loading}
+            className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all disabled:opacity-50"
+          >
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all" disabled>
           <Calendar className="w-5 h-5" />
           Schedule Maintenance
-        </button>
+          </button>
+        </div>
       </div>
+
+      {error && (
+        <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -87,7 +172,7 @@ export default function PredictiveMaintenance() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-600 text-sm">Avg Monthly Cost</p>
-              <h2 className="text-slate-900 mt-2">$3,240</h2>
+              <h2 className="text-slate-900 mt-2">PKR 3,240</h2>
             </div>
             <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
               <CheckCircle className="w-6 h-6 text-white" />
@@ -104,6 +189,8 @@ export default function PredictiveMaintenance() {
           <h3 className="text-slate-900 mb-4">Maintenance Predictions</h3>
 
           <div className="space-y-3">
+            {loading && <p className="text-slate-600">Loading alerts...</p>}
+            {!loading && !maintenanceAlerts.length && <p className="text-slate-600">No maintenance requests found.</p>}
             {maintenanceAlerts.map((alert, index) => (
               <div
                 key={index}
@@ -151,6 +238,8 @@ export default function PredictiveMaintenance() {
                         ? "bg-red-600 text-white hover:bg-red-700"
                         : "bg-slate-600 text-white hover:bg-slate-700"
                     }`}
+                    onClick={() => handleSchedule(alert)}
+                    disabled={String(savingId) === String(alert._id)}
                   >
                     Schedule Now
                   </button>

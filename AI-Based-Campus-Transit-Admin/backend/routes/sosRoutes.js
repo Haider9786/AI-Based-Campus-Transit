@@ -10,8 +10,8 @@ const router = express.Router();
 router.get('/', auth, async (req, res) => {
   try {
     const alerts = await SOSAlert.find()
-      .populate('studentId', 'name code')
-      .populate('busId', 'code')
+      .populate('studentId', 'name code phone')
+      .populate('busId', 'code numberPlate')
       .sort({ raisedAt: -1 });
     res.json(alerts);
   } catch (err) {
@@ -27,7 +27,7 @@ router.put('/:id', auth, async (req, res) => {
       req.params.id, 
       req.body, 
       { new: true }
-    ).populate('studentId', 'name code').populate('busId', 'code');
+    ).populate('studentId', 'name code phone').populate('busId', 'code numberPlate');
     if (!alert) return res.status(404).json({ message: 'SOS alert not found' });
     res.json(alert);
   } catch (err) {

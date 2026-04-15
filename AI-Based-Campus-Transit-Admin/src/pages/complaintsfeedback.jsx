@@ -1,145 +1,309 @@
-import { Search, Filter, MessageSquare, AlertCircle, CheckCircle2 } from 'lucide-react';
-
-const mockComplaints = [
-{ id: 'COMP-001', student: 'Sarah Johnson', category: 'Late Arrival', priority: 'high', description: 'Bus arrived 20 minutes late at North Plaza', status: 'pending', date: '2025-11-24', bus: 'Bus #12' },
-{ id: 'COMP-002', student: 'Michael Chen', category: 'Driver Behavior', priority: 'medium', description: 'Driver was not following the proper route', status: 'in-progress', date: '2025-11-24', bus: 'Bus #5' },
-{ id: 'COMP-003', student: 'Emma Davis', category: 'Bus Condition', priority: 'high', description: 'AC not working properly, very uncomfortable', status: 'pending', date: '2025-11-23', bus: 'Bus #18' },
-{ id: 'COMP-004', student: 'James Wilson', category: 'Late Arrival', priority: 'low', description: 'Bus was 5 minutes late', status: 'resolved', date: '2025-11-23', bus: 'Bus #12' },
-{ id: 'COMP-005', student: 'Olivia Martinez', category: 'Route Issue', priority: 'medium', description: 'Bus skipped my stop without notice', status: 'in-progress', date: '2025-11-22', bus: 'Bus #23' },
-];
+import { useEffect, useMemo, useState } from 'react';
+import { Search, Filter, MessageSquare, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import Modal from '../components/Modal';
+import { complaintApi } from '../services/api';
 
 export function ComplaintsFeedback() {
-const pendingCount = mockComplaints.filter(c => c.status === 'pending').length;
-const inProgressCount = mockComplaints.filter(c => c.status === 'in-progress').length;
-const resolvedCount = mockComplaints.filter(c => c.status === 'resolved').length;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [complaints, setComplaints] = useState([]);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [showDetail, setShowDetail] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-return ( <div className="space-y-6"> <div className="flex items-center justify-between"> <div> <h1 className="text-slate-900">Complaints & Feedback</h1> <p className="text-slate-600 mt-1">Manage student complaints and feedback</p> </div> </div>
+  const load = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      const data = await complaintApi.list();
+      setComplaints(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e?.message || 'Failed to load complaints');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-```
-  {/* Stats */}  
-  <div className="grid grid-cols-1 md:grid-cols-4 gap-6">  
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">  
-      <div className="flex items-center justify-between">  
-        <div>  
-          <p className="text-slate-600 text-sm">Total Complaints</p>  
-          <h2 className="text-slate-900 mt-2">{mockComplaints.length}</h2>  
-        </div>  
-        <div className="w-12 h-12 bg-gradient-to-br from-slate-500 to-slate-600 rounded-lg flex items-center justify-center">  
-          <MessageSquare className="w-6 h-6 text-white" />  
-        </div>  
-      </div>  
-    </div>  
+  useEffect(() => {
+    load();
+  }, []);
 
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">  
-      <div className="flex items-center justify-between">  
-        <div>  
-          <p className="text-slate-600 text-sm">Pending</p>  
-          <h2 className="text-slate-900 mt-2">{pendingCount}</h2>  
-        </div>  
-        <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-lg flex items-center justify-center">  
-          <AlertCircle className="w-6 h-6 text-white" />  
-        </div>  
-      </div>  
-    </div>  
+  const filtered = useMemo(() => {
+    if (!search) return complaints;
+    const q = search.toLowerCase();
+    return complaints.filter((c) => {
+      return (
+        c.code?.toLowerCase().includes(q) ||
+        c.studentId?.name?.toLowerCase().includes(q) ||
+        c.studentId?.code?.toLowerCase().includes(q) ||
+        c.busId?.code?.toLowerCase().includes(q) ||
+        c.routeId?.name?.toLowerCase().includes(q) ||
+        c.category?.toLowerCase().includes(q) ||
+        c.description?.toLowerCase().includes(q)
+      );
+    });
+  }, [complaints, search]);
 
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">  
-      <div className="flex items-center justify-between">  
-        <div>  
-          <p className="text-slate-600 text-sm">In Progress</p>  
-          <h2 className="text-slate-900 mt-2">{inProgressCount}</h2>  
-        </div>  
-        <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-lg flex items-center justify-center">  
-          <MessageSquare className="w-6 h-6 text-white" />  
-        </div>  
-      </div>  
-    </div>  
+  const pendingCount = complaints.filter((c) => c.status === 'pending').length;
+  const inProgressCount = complaints.filter((c) => c.status === 'in-progress').length;
+  const resolvedCount = complaints.filter((c) => c.status === 'resolved').length;
 
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">  
-      <div className="flex items-center justify-between">  
-        <div>  
-          <p className="text-slate-600 text-sm">Resolved</p>  
-          <h2 className="text-slate-900 mt-2">{resolvedCount}</h2>  
-        </div>  
-        <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">  
-          <CheckCircle2 className="w-6 h-6 text-white" />  
-        </div>  
-      </div>  
-    </div>  
-  </div>  
+  const handleViewDetails = (complaint) => {
+    setSelected(complaint);
+    setShowDetail(true);
+  };
 
-  {/* Complaints List */}  
-  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">  
-    <div className="flex items-center gap-4 mb-6">  
-      <div className="flex-1 relative">  
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />  
-        <input  
-          type="text"  
-          placeholder="Search complaints..."  
-          className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"  
-        />  
-      </div>  
-      <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">  
-        <Filter className="w-5 h-5 text-slate-600" />  
-        Filter  
-      </button>  
-    </div>  
+  const handleMarkResolved = async (complaint) => {
+    const id = complaint?._id || complaint?.id;
+    if (!id) return;
+    if (!window.confirm('Mark this complaint as resolved?')) return;
 
-    <div className="space-y-4">  
-      {mockComplaints.map((complaint) => (  
-        <div  
-          key={complaint.id}  
-          className={`p-4 rounded-lg border-2 ${  
-            complaint.priority === 'high' ? 'border-red-200 bg-red-50' :  
-            complaint.priority === 'medium' ? 'border-yellow-200 bg-yellow-50' :  
-            'border-blue-200 bg-blue-50'  
-          }`}  
-        >  
-          <div className="flex items-start justify-between mb-3">  
-            <div className="flex-1">  
-              <div className="flex items-center gap-3 mb-2">  
-                <span className="px-3 py-1 bg-slate-200 text-slate-800 rounded text-sm">{complaint.id}</span>  
-                <span className={`px-3 py-1 rounded text-sm ${  
-                  complaint.priority === 'high' ? 'bg-red-200 text-red-900' :  
-                  complaint.priority === 'medium' ? 'bg-yellow-200 text-yellow-900' :  
-                  'bg-blue-200 text-blue-900'  
-                }`}>  
-                  {complaint.priority}  
-                </span>  
-                <span className={`px-3 py-1 rounded text-sm ${  
-                  complaint.status === 'pending' ? 'bg-red-100 text-red-800' :  
-                  complaint.status === 'in-progress' ? 'bg-yellow-100 text-yellow-800' :  
-                  'bg-green-100 text-green-800'  
-                }`}>  
-                  {complaint.status}  
-                </span>  
-              </div>  
-              <h4 className="text-slate-900 mb-2">{complaint.category}</h4>  
-              <p className="text-slate-700 text-sm mb-3">{complaint.description}</p>  
-              <div className="flex items-center gap-4 text-sm text-slate-600">  
-                <span>By: {complaint.student}</span>  
-                <span>•</span>  
-                <span>{complaint.bus}</span>  
-                <span>•</span>  
-                <span>{complaint.date}</span>  
-              </div>  
-            </div>  
-            <div className="flex flex-col gap-2">  
-              <button className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors text-sm whitespace-nowrap">  
-                View Details  
-              </button>  
-              {complaint.status !== 'resolved' && (  
-                <button className="px-4 py-2 border border-green-600 text-green-700 rounded-lg hover:bg-green-50 transition-colors text-sm whitespace-nowrap">  
-                  Mark Resolved  
-                </button>  
-              )}  
-            </div>  
-          </div>  
-        </div>  
-      ))}  
-    </div>  
-  </div>  
-</div>  
-);
+    try {
+      setSaving(true);
+      await complaintApi.update(id, { status: 'resolved' });
+      await load();
+      setShowDetail(false);
+      setSelected(null);
+    } catch (e) {
+      setError(e?.message || 'Failed to update complaint');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-slate-900">Complaints & Feedback</h1>
+          <p className="text-slate-600 mt-1">Manage student complaints and feedback</p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-600 text-sm">Total Complaints</p>
+              <h2 className="text-slate-900 mt-2">{complaints.length}</h2>
+            </div>
+            <div className="w-12 h-12 bg-gradient-to-br from-slate-500 to-slate-600 rounded-lg flex items-center justify-center">
+              <MessageSquare className="w-6 h-6 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-600 text-sm">Pending</p>
+              <h2 className="text-slate-900 mt-2">{pendingCount}</h2>
+            </div>
+            <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-lg flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-600 text-sm">In Progress</p>
+              <h2 className="text-slate-900 mt-2">{inProgressCount}</h2>
+            </div>
+            <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-lg flex items-center justify-center">
+              <MessageSquare className="w-6 h-6 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-600 text-sm">Resolved</p>
+              <h2 className="text-slate-900 mt-2">{resolvedCount}</h2>
+            </div>
+            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+              <CheckCircle2 className="w-6 h-6 text-white" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search complaints..."
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <button
+            className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+            disabled
+          >
+            <Filter className="w-5 h-5 text-slate-600" />
+            Filter
+          </button>
+        </div>
+
+        {loading ? (
+          <p className="text-slate-600">Loading complaints...</p>
+        ) : (
+          <div className="space-y-4">
+            {filtered.map((complaint) => (
+              <div
+                key={complaint._id || complaint.id || complaint.code}
+                className={`p-4 rounded-lg border-2 ${
+                  complaint.priority === 'high'
+                    ? 'border-red-200 bg-red-50'
+                    : complaint.priority === 'medium'
+                      ? 'border-yellow-200 bg-yellow-50'
+                      : 'border-blue-200 bg-blue-50'
+                }`}
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="px-3 py-1 bg-slate-200 text-slate-800 rounded text-sm">{complaint.code}</span>
+                      <span
+                        className={`px-3 py-1 rounded text-sm ${
+                          complaint.priority === 'high'
+                            ? 'bg-red-200 text-red-900'
+                            : complaint.priority === 'medium'
+                              ? 'bg-yellow-200 text-yellow-900'
+                              : 'bg-blue-200 text-blue-900'
+                        }`}
+                      >
+                        {complaint.priority}
+                      </span>
+                      <span
+                        className={`px-3 py-1 rounded text-sm ${
+                          complaint.status === 'pending'
+                            ? 'bg-red-100 text-red-800'
+                            : complaint.status === 'in-progress'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-green-100 text-green-800'
+                        }`}
+                      >
+                        {complaint.status}
+                      </span>
+                    </div>
+                    <h4 className="text-slate-900 mb-2">{complaint.category || 'Complaint'}</h4>
+                    <p className="text-slate-700 text-sm mb-3">{complaint.description || '-'}</p>
+                    <div className="flex items-center gap-4 text-sm text-slate-600">
+                      <span>By: {complaint.studentId?.name || 'Unknown'}</span>
+                      <span>•</span>
+                      <span>{complaint.busId?.code || '-'}</span>
+                      <span>•</span>
+                      <span>{complaint.submittedAt ? new Date(complaint.submittedAt).toLocaleDateString() : '-'}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors text-sm whitespace-nowrap"
+                      onClick={() => handleViewDetails(complaint)}
+                    >
+                      View Details
+                    </button>
+                    {complaint.status !== 'resolved' && (
+                      <button
+                        className="px-4 py-2 border border-green-600 text-green-700 rounded-lg hover:bg-green-50 transition-colors text-sm whitespace-nowrap disabled:opacity-50"
+                        onClick={() => handleMarkResolved(complaint)}
+                        disabled={saving}
+                      >
+                        Mark Resolved
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {!filtered.length && <p className="text-slate-600">No complaints found.</p>}
+          </div>
+        )}
+      </div>
+
+      <Modal
+        open={showDetail}
+        title="Complaint"
+        onClose={() => {
+          setShowDetail(false);
+          setSelected(null);
+        }}
+        width="max-w-3xl"
+        editingId={selected?._id || null}
+        saving={saving}
+      >
+        <div className="space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-slate-900">{selected?.code || '-'}</div>
+              <div className="text-slate-600 text-sm">{selected?.studentId?.name || 'Unknown Student'}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowDetail(false);
+                setSelected(null);
+              }}
+              className="p-2 rounded hover:bg-slate-100"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-slate-50 rounded p-4">
+              <div className="text-xs text-slate-500">Bus</div>
+              <div className="text-slate-900 mt-1">{selected?.busId?.code || '-'}</div>
+            </div>
+            <div className="bg-slate-50 rounded p-4">
+              <div className="text-xs text-slate-500">Route</div>
+              <div className="text-slate-900 mt-1">{selected?.routeId?.name || '-'}</div>
+            </div>
+          </div>
+
+          <div className="bg-slate-50 rounded p-4">
+            <div className="text-xs text-slate-500">Description</div>
+            <div className="text-slate-900 mt-1">{selected?.description || '-'}</div>
+          </div>
+
+          <div className="flex gap-2">
+            {selected?.status !== 'resolved' && (
+              <button
+                type="button"
+                onClick={() => handleMarkResolved(selected)}
+                disabled={saving}
+                className="flex-1 px-4 py-3 bg-green-600 text-white rounded disabled:opacity-50"
+              >
+                Mark Resolved
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setShowDetail(false);
+                setSelected(null);
+              }}
+              className="px-6 py-3 border rounded"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
 }
 
 export default ComplaintsFeedback;

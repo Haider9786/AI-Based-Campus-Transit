@@ -1,19 +1,75 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Search, Filter, Download, CheckCircle, XCircle, Eye, FileText } from 'lucide-react';
-
-const mockPayments = [
-  { id: 'PAY-001', student: 'Sarah Johnson', studentId: 'ST2847', amount: '$450', semester: 'Fall 2025', status: 'verified', receiptUploaded: true, submittedDate: '2025-11-01' },
-  { id: 'PAY-002', student: 'Michael Chen', studentId: 'ST2846', amount: '$450', semester: 'Fall 2025', status: 'pending', receiptUploaded: true, submittedDate: '2025-11-20' },
-  { id: 'PAY-003', student: 'Emma Davis', studentId: 'ST2845', amount: '$450', semester: 'Fall 2025', status: 'verified', receiptUploaded: true, submittedDate: '2025-11-05' },
-  { id: 'PAY-004', student: 'James Wilson', studentId: 'ST2844', amount: '$450', semester: 'Fall 2025', status: 'pending', receiptUploaded: true, submittedDate: '2025-11-22' },
-  { id: 'PAY-005', student: 'Olivia Martinez', studentId: 'ST2843', amount: '$450', semester: 'Fall 2025', status: 'rejected', receiptUploaded: true, submittedDate: '2025-11-18' },
-  { id: 'PAY-006', student: 'Liam Anderson', studentId: 'ST2842', amount: '$450', semester: 'Fall 2025', status: 'verified', receiptUploaded: true, submittedDate: '2025-11-03' },
-];
+import { feePaymentApi } from '../services/api';
 
 export function FeeManagement() {
-  const verifiedCount = mockPayments.filter(p => p.status === 'verified').length;
-  const pendingCount = mockPayments.filter(p => p.status === 'pending').length;
-  const rejectedCount = mockPayments.filter(p => p.status === 'rejected').length;
-  const totalAmount = mockPayments.filter(p => p.status === 'verified').length * 450;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [payments, setPayments] = useState([]);
+  const [savingId, setSavingId] = useState(null);
+  const [search, setSearch] = useState('');
+
+  const load = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      const data = await feePaymentApi.list();
+      setPayments(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e?.message || 'Failed to load fee payments');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const filtered = useMemo(() => {
+    if (!search) return payments;
+    const q = search.toLowerCase();
+    return payments.filter((p) => {
+      return (
+        p.studentId?.name?.toLowerCase().includes(q) ||
+        p.studentId?.code?.toLowerCase().includes(q) ||
+        p.feePlanId?.name?.toLowerCase().includes(q) ||
+        String(p.amountPaid || '').toLowerCase().includes(q) ||
+        p.status?.toLowerCase().includes(q)
+      );
+    });
+  }, [payments, search]);
+
+  const verifiedCount = payments.filter((p) => p.status === 'verified').length;
+  const pendingCount = payments.filter((p) => p.status === 'pending').length;
+  const rejectedCount = payments.filter((p) => p.status === 'rejected').length;
+  const totalAmount = payments
+    .filter((p) => p.status === 'verified')
+    .reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
+
+  const updatePaymentStatus = async (payment, status) => {
+    const id = payment?._id || payment?.id;
+    if (!id) return;
+
+    if (status === 'rejected') {
+      const ok = window.confirm('Reject this payment?');
+      if (!ok) return;
+    }
+    if (status === 'verified') {
+      const ok = window.confirm('Approve/verify this payment?');
+      if (!ok) return;
+    }
+
+    try {
+      setSavingId(id);
+      await feePaymentApi.update(id, { status });
+      await load();
+    } catch (e) {
+      setError(e?.message || 'Failed to update payment');
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -28,11 +84,15 @@ export function FeeManagement() {
         </button>
       </div>
 
+      {error && (
+        <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
+      )}
+
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <StatCard 
           label="Total Collected" 
-          value={`$${totalAmount.toLocaleString()}`}
+          value={`PKR ${Number(totalAmount || 0).toLocaleString()}`}
           icon={<CheckCircle className="w-6 h-6 text-white" />}
           bgGradient="from-green-500 to-green-600"
         />
@@ -65,35 +125,54 @@ export function FeeManagement() {
               type="text"
               placeholder="Search by student name or ID..."
               className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors" disabled>
             <Filter className="w-5 h-5 text-slate-600" />
             Filter
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-slate-200">
-                <th className="text-left py-3 px-4 text-slate-700">Payment ID</th>
-                <th className="text-left py-3 px-4 text-slate-700">Student</th>
-                <th className="text-left py-3 px-4 text-slate-700">Amount</th>
-                <th className="text-left py-3 px-4 text-slate-700">Semester</th>
-                <th className="text-left py-3 px-4 text-slate-700">Submitted Date</th>
-                <th className="text-left py-3 px-4 text-slate-700">Receipt</th>
-                <th className="text-left py-3 px-4 text-slate-700">Status</th>
-                <th className="text-left py-3 px-4 text-slate-700">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mockPayments.map((payment) => (
-                <PaymentRow key={payment.id} payment={payment} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {loading ? (
+          <p className="text-slate-600">Loading payments...</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th className="text-left py-3 px-4 text-slate-700">Payment</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Student</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Amount</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Plan</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Submitted</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Receipt</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Status</th>
+                  <th className="text-left py-3 px-4 text-slate-700">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((payment) => (
+                  <PaymentRow
+                    key={payment._id || payment.id}
+                    payment={payment}
+                    saving={String(savingId) === String(payment._id || payment.id)}
+                    onApprove={() => updatePaymentStatus(payment, 'verified')}
+                    onReject={() => updatePaymentStatus(payment, 'rejected')}
+                  />
+                ))}
+                {!filtered.length && (
+                  <tr>
+                    <td colSpan={8} className="py-6 text-center text-slate-600">
+                      No payments found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -115,7 +194,7 @@ function StatCard({ label, value, icon, bgGradient }) {
   );
 }
 
-function PaymentRow({ payment }) {
+function PaymentRow({ payment, onApprove, onReject, saving }) {
   const getStatusStyles = (status) => {
     switch (status) {
       case 'verified':
@@ -133,10 +212,18 @@ function PaymentRow({ payment }) {
     if (payment.status === 'pending') {
       return (
         <div className="flex gap-2">
-          <button className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm">
+          <button
+            className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm disabled:opacity-50"
+            onClick={onApprove}
+            disabled={saving}
+          >
             Approve
           </button>
-          <button className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm">
+          <button
+            className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm disabled:opacity-50"
+            onClick={onReject}
+            disabled={saving}
+          >
             Reject
           </button>
         </div>
@@ -147,7 +234,8 @@ function PaymentRow({ payment }) {
     }
     if (payment.status === 'rejected') {
       return (
-        <button className="px-3 py-1 text-blue-600 hover:text-blue-700 text-sm">
+        <button className="px-3 py-1 text-blue-600 hover:text-blue-700 text-sm" type="button" onClick={() => window.alert('Review flow not implemented yet')}
+        >
           Review
         </button>
       );
@@ -156,19 +244,23 @@ function PaymentRow({ payment }) {
 
   return (
     <tr className="border-b border-slate-100 hover:bg-slate-50">
-      <td className="py-3 px-4 text-slate-900">{payment.id}</td>
+      <td className="py-3 px-4 text-slate-900">{payment._id?.slice(-6) || payment.id}</td>
       <td className="py-3 px-4">
         <div>
-          <p className="text-slate-900">{payment.student}</p>
-          <p className="text-slate-600 text-sm">{payment.studentId}</p>
+          <p className="text-slate-900">{payment.studentId?.name || 'Unknown'}</p>
+          <p className="text-slate-600 text-sm">{payment.studentId?.code || ''}</p>
         </div>
       </td>
-      <td className="py-3 px-4 text-slate-900">{payment.amount}</td>
-      <td className="py-3 px-4 text-slate-900">{payment.semester}</td>
-      <td className="py-3 px-4 text-slate-900">{payment.submittedDate}</td>
+      <td className="py-3 px-4 text-slate-900">{typeof payment.amountPaid === 'number' ? `PKR ${payment.amountPaid}` : (payment.amountPaid ? `PKR ${payment.amountPaid}` : '-')}</td>
+      <td className="py-3 px-4 text-slate-900">{payment.feePlanId?.name || '-'}</td>
+      <td className="py-3 px-4 text-slate-900">{payment.submittedAt ? new Date(payment.submittedAt).toLocaleDateString() : '-'}</td>
       <td className="py-3 px-4">
-        {payment.receiptUploaded ? (
-          <button className="flex items-center gap-2 text-blue-600 hover:text-blue-700">
+        {payment.receiptUrl ? (
+          <button
+            type="button"
+            onClick={() => window.open(payment.receiptUrl, '_blank')}
+            className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+          >
             <Eye className="w-4 h-4" />
             <span className="text-sm">View</span>
           </button>

@@ -51,6 +51,11 @@ export const driverApi = {
       method: 'DELETE',
       headers: authHeaders(),
     }).then(handle),
+  resetPassword: (id) =>
+    fetch(`${API_BASE}/api/drivers/${id}/reset-password`, {
+      method: 'POST',
+      headers: authHeaders(),
+    }).then(handle),
 };
 
 // Buses
@@ -80,6 +85,14 @@ export const routeApi = {
   list: () => fetch(`${API_BASE}/api/routes`, { headers: authHeaders() }).then(handle),
   create: (body) =>
     fetch(`${API_BASE}/api/routes`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+  getAssignments: (routeId) =>
+    fetch(`${API_BASE}/api/routes/${routeId}/assignments`, { headers: authHeaders() }).then(handle),
+  createAssignment: (routeId, body) =>
+    fetch(`${API_BASE}/api/routes/${routeId}/assignments`, {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify(body),
@@ -122,11 +135,76 @@ export const sosApi = {
 // Complaints
 export const complaintApi = {
   list: () => fetch(`${API_BASE}/api/complaints`, { headers: authHeaders() }).then(handle),
+  update: (id, body) =>
+    fetch(`${API_BASE}/api/complaints/${id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
 };
 
 // Fee Payments
 export const feePaymentApi = {
   list: () => fetch(`${API_BASE}/api/fee-payments`, { headers: authHeaders() }).then(handle),
+  update: (id, body) =>
+    fetch(`${API_BASE}/api/fee-payments/${id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+};
+
+// Telemetry / Tracking
+export const telemetryApi = {
+  latest: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/telemetry/latest?${qs}` : `${API_BASE}/api/telemetry/latest`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
+};
+
+// Boarding / QR Verification Logs
+export const boardingApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/boarding?${qs}` : `${API_BASE}/api/boarding`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
+};
+
+// Maintenance
+export const maintenanceApi = {
+  listRequests: () => fetch(`${API_BASE}/api/maintenance/requests`, { headers: authHeaders() }).then(handle),
+  updateRequest: (id, body) =>
+    fetch(`${API_BASE}/api/maintenance/requests/${id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+  listActions: (requestId) =>
+    fetch(`${API_BASE}/api/maintenance/requests/${requestId}/actions`, { headers: authHeaders() }).then(handle),
+  createAction: (requestId, body) =>
+    fetch(`${API_BASE}/api/maintenance/requests/${requestId}/actions`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+};
+
+// Attendance / Payroll
+export const payrollApi = {
+  weeklyAttendance: () => fetch(`${API_BASE}/api/payroll/attendance/weekly`, { headers: authHeaders() }).then(handle),
+  summary: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/payroll/summary?${qs}` : `${API_BASE}/api/payroll/summary`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
+  process: (body) =>
+    fetch(`${API_BASE}/api/payroll/process`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body || {}),
+    }).then(handle),
 };
 
 // Dashboard Statistics

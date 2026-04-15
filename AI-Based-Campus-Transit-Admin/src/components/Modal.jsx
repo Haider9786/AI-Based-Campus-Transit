@@ -87,7 +87,7 @@ export function Modal({ open, title, onClose, children, width = "max-w-2xl", edi
 }
 
 // Form Field Component
-export const FormField = ({ label, name, type = 'text', value, onChange, required = false, placeholder = '', options, className = '', rows = 3, ...props }) => {
+export const FormField = ({ label, name, type = 'text', value, onChange, required = false, placeholder = '', children, className = '', rows = 3, ...props }) => {
   return (
     <div className={`mb-4 ${className}`}>
       <label htmlFor={name} className="block text-sm font-medium text-slate-700 mb-1">
@@ -103,11 +103,7 @@ export const FormField = ({ label, name, type = 'text', value, onChange, require
           className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 sm:text-sm transition-all duration-200 border p-2.5"
           {...props}
         >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          {children}
         </select>
       ) : type === 'textarea' ? (
         <textarea
