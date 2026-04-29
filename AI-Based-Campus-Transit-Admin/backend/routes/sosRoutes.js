@@ -29,6 +29,15 @@ router.put('/:id', auth, async (req, res) => {
       { new: true }
     ).populate('studentId', 'name code phone').populate('busId', 'code numberPlate');
     if (!alert) return res.status(404).json({ message: 'SOS alert not found' });
+
+    // Real-time: notify about SOS status change
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('sos:updated', alert);
+      io.to('admins').emit('dashboard:update', { type: 'sos', action: 'updated', data: alert });
+      io.to(`student:${alert.studentId}`).emit('sos:status', alert);
+    }
+
     res.json(alert);
   } catch (err) {
     console.error('Update SOS alert error:', err.message);

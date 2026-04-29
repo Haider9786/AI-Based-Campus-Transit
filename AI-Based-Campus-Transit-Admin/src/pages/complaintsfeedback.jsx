@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search, Filter, MessageSquare, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import Modal from '../components/Modal';
 import { complaintApi } from '../services/api';
+import { socketService } from '../services/socket';
 
 export function ComplaintsFeedback() {
   const [loading, setLoading] = useState(true);
@@ -25,8 +26,36 @@ export function ComplaintsFeedback() {
     }
   };
 
+  // Initial data load
   useEffect(() => {
     load();
+  }, []);
+
+  // Real-time socket subscriptions
+  useEffect(() => {
+    // Listen for new complaints from mobile app
+    socketService.onComplaintNew((data) => {
+      console.log('New complaint received:', data);
+      const newComplaint = data.complaint || data;
+      setComplaints((prev) => {
+        const exists = prev.find((c) => c._id === newComplaint._id);
+        if (exists) return prev;
+        return [newComplaint, ...prev];
+      });
+    });
+
+    // Listen for complaint status updates
+    socketService.onComplaintUpdated((data) => {
+      console.log('Complaint updated:', data);
+      setComplaints((prev) =>
+        prev.map((c) => (c._id === data._id ? { ...c, ...data } : c))
+      );
+    });
+
+    return () => {
+      socketService.off('complaint:new');
+      socketService.off('complaint:updated');
+    };
   }, []);
 
   const filtered = useMemo(() => {

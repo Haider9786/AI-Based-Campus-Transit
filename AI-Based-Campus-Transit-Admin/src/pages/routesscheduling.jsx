@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Clock, Plus, Edit, Sparkles, Users, Bus, User, Calendar } from 'lucide-react';
-import { routeApi, driverApi, busApi } from '../services/api';
+import { MapPin, Clock, Plus, Edit, Sparkles, Users, Bus, User, Calendar, AlertTriangle } from 'lucide-react';
+import { routeApi, driverApi, busApi, absenceApi, aiMlApi } from '../services/api';
+import { socketService } from '../services/socket';
 import Modal, { FormField } from '../components/Modal';
 
 const emptyForm = { code: '', name: '', description: '', distanceKm: '' };
-const emptyAssignmentForm = { busId: '', driverId: '', effectiveFrom: '', effectiveTo: '', isPrimary: true };
+const emptyAssignmentForm = { busId: '', driverId: '', effectiveFrom: new Date().toISOString().split('T')[0], effectiveTo: '', isPrimary: true };
 
 export function RoutesScheduling() {
   const [routes, setRoutes] = useState([]);
@@ -19,8 +20,53 @@ export function RoutesScheduling() {
   const [showAssignmentForm, setShowAssignmentForm] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null);
   const [assignments, setAssignments] = useState([]);
+  const [showAbsenceModal, setShowAbsenceModal] = useState(false);
+  const [absenceForm, setAbsenceForm] = useState({
+    routeId: '',
+    date: new Date().toISOString().split('T')[0],
+    shift: 'morning',
+    reason: 'personal',
+    note: ''
+  });
+  const [mlStatus, setMlStatus] = useState('');
+  const [mlBusy, setMlBusy] = useState(false);
 
   const activeRoutesCount = routes.filter((r) => r.isActive).length;
+
+  const loadAbsences = async () => {
+    try {
+      setError('');
+      await absenceApi.list();
+    } catch (err) {
+      setError(err.message || 'Failed to load absences');
+    }
+  };
+
+  const onAbsenceChange = (e) => {
+    const { name, value } = e.target;
+    setAbsenceForm({ ...absenceForm, [name]: value });
+  };
+
+  const handleMarkAbsence = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await absenceApi.mark(absenceForm);
+      setAbsenceForm({
+        routeId: '',
+        date: new Date().toISOString().split('T')[0],
+        shift: 'morning',
+        reason: 'personal',
+        note: ''
+      });
+      setShowAbsenceModal(false);
+      await loadAbsences();
+    } catch (err) {
+      setError(err.message || 'Failed to mark absence');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const load = async () => {
     try {
@@ -54,6 +100,26 @@ export function RoutesScheduling() {
   useEffect(() => {
     load();
   }, []);
+
+  useEffect(() => {
+    socketService.onRouteOptimized((data) => {
+      setMlStatus(
+        `Realtime optimized route received for ${data?.routeCode || 'route'} (${data?.estimatedTotalMinutes || '-'} min)`
+      );
+    });
+
+    socketService.on('assignment:deleted', (data) => {
+      console.log('[Routes] Assignment deleted:', data);
+      if (selectedRoute?._id) {
+        loadAssignments(selectedRoute._id);
+      }
+    });
+
+    return () => {
+      socketService.off('route:optimized');
+      socketService.off('assignment:deleted');
+    };
+  }, [selectedRoute]);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   const onAssignmentChange = (e) => {
@@ -105,6 +171,45 @@ export function RoutesScheduling() {
     loadAssignments(route._id);
   };
 
+  const handleCancelAssignment = async (routeId, assignmentId) => {
+    try {
+      if (!confirm('Are you sure you want to cancel this assignment?')) {
+        return;
+      }
+      await routeApi.deleteAssignment(routeId, assignmentId);
+      if (selectedRoute?._id === routeId) {
+        loadAssignments(routeId);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to cancel assignment');
+    }
+  };
+
+  const runRouteOptimization = async () => {
+    try {
+      if (!selectedRoute && !routes[0]) {
+        setError('No route available for optimization');
+        return;
+      }
+      const targetRoute = selectedRoute || routes[0];
+      setMlBusy(true);
+      setError('');
+      const response = await aiMlApi.optimizeRoute({
+        routeId: targetRoute._id,
+        useDataset: true,
+        maxRideMinutes: 75,
+        driverShiftLimitMinutes: 480,
+      });
+      setMlStatus(
+        `Optimized ${response.routeCode || targetRoute.code} using ${response.solver} (${response.estimatedTotalMinutes} min)`
+      );
+    } catch (err) {
+      setError(err.message || 'Route optimization failed');
+    } finally {
+      setMlBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       
@@ -115,9 +220,17 @@ export function RoutesScheduling() {
           <p className="text-slate-600 mt-1">Manage bus routes and optimize schedules</p>
         </div>
         <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 border border-purple-300 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-all" disabled>
+          <button
+            className="flex items-center gap-2 px-4 py-2 border border-purple-300 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50"
+            onClick={runRouteOptimization}
+            disabled={mlBusy || loading}
+          >
             <Sparkles className="w-5 h-5" />
-            AI Route Optimization
+            {mlBusy ? 'Optimizing...' : 'AI Route Optimization'}
+          </button>
+          <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all" onClick={() => setShowAbsenceModal(true)}>
+            <AlertTriangle className="w-4 h-4" />
+            Mark Absence
           </button>
           <button
             className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all shadow-md"
@@ -133,6 +246,7 @@ export function RoutesScheduling() {
       </div>
 
       {error && <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>}
+      {mlStatus && <div className="p-3 rounded border border-purple-200 bg-purple-50 text-purple-800 text-sm">{mlStatus}</div>}
 
       {/* Stats Section */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -148,10 +262,11 @@ export function RoutesScheduling() {
           <p className="text-slate-600">Loading routes...</p>
         ) : routes.length ? (
           routes.map((route) => (
-            <RouteCard 
-              key={route._id} 
-              route={route} 
+            <RouteCard
+              key={route._id}
+              route={route}
               onAssign={() => openAssignmentForm(route)}
+              onCancelAssignment={handleCancelAssignment}
               assignments={assignments}
               selectedRoute={selectedRoute}
             />
@@ -312,6 +427,77 @@ export function RoutesScheduling() {
         </form>
       </Modal>
 
+      {/* Absence Modal */}
+      <Modal
+        open={showAbsenceModal}
+        title="Mark Absence"
+        onClose={() => {
+          setShowAbsenceModal(false);
+        }}
+        width="max-w-md"
+        editingId={null}
+        saving={saving}
+      >
+        <form id="modal-form" onSubmit={handleMarkAbsence} className="space-y-6">
+          <FormField
+            label="Route"
+            name="routeId"
+            value={absenceForm.routeId}
+            onChange={onAbsenceChange}
+            required
+            type="select"
+          >
+            <option value="">Select a route</option>
+            {routes.map(route => (
+              <option key={route._id} value={route._id}>{route.name} ({route.code})</option>
+            ))}
+          </FormField>
+          
+          <FormField
+            label="Date"
+            name="date"
+            type="date"
+            value={absenceForm.date}
+            onChange={onAbsenceChange}
+            required
+          />
+          
+          <FormField
+            label="Shift"
+            name="shift"
+            value={absenceForm.shift}
+            onChange={onAbsenceChange}
+            required
+            type="select"
+          >
+            <option value="morning">Morning</option>
+            <option value="evening">Evening</option>
+          </FormField>
+          
+          <FormField
+            label="Reason"
+            name="reason"
+            value={absenceForm.reason}
+            onChange={onAbsenceChange}
+            type="select"
+          >
+            <option value="personal">Personal</option>
+            <option value="holiday">Holiday</option>
+            <option value="exam">Exam</option>
+            <option value="other">Other</option>
+          </FormField>
+          
+          <FormField
+            label="Note (Optional)"
+            name="note"
+            type="textarea"
+            value={absenceForm.note}
+            onChange={onAbsenceChange}
+            placeholder="Enter any additional notes"
+          />
+        </form>
+      </Modal>
+
     </div>
   );
 }
@@ -329,13 +515,13 @@ function StatCard({ title, value }) {
 }
 
 /* --- Reusable Route Card Component --- */
-function RouteCard({ route, onAssign, assignments, selectedRoute }) {
+function RouteCard({ route, onAssign, onCancelAssignment, assignments, selectedRoute }) {
   const isActive = selectedRoute?._id === route._id;
   const routeAssignments = assignments.filter(a => a.routeId === route._id);
-  
+
   return (
     <div className={`bg-white rounded-xl shadow-sm border ${isActive ? 'border-blue-300' : 'border-slate-200'} p-6`}>
-      
+
       {/* Header Row */}
       <div className="flex items-start justify-between mb-6">
         <div className="flex items-center gap-4">
@@ -370,31 +556,36 @@ function RouteCard({ route, onAssign, assignments, selectedRoute }) {
         <RouteInfo title="Created" value={route.createdAt ? route.createdAt.slice(0, 10) : '-'} color="blue" />
         <RouteInfo title="Assignments" value={routeAssignments.length} color="purple" />
       </div>
-      
+
       {/* Current Assignments Summary */}
       {routeAssignments.length > 0 && (
         <div className="mt-4 p-3 bg-slate-50 rounded-lg">
           <h4 className="text-sm font-medium text-slate-900 mb-2">Current Assignments</h4>
-          <div className="space-y-1">
-            {routeAssignments.slice(0, 2).map(assignment => (
-              <div key={assignment._id} className="flex items-center gap-4 text-sm text-slate-600">
-                <div className="flex items-center gap-1">
-                  <Bus className="w-3 h-3" />
-                  <span>{assignment.busId?.code}</span>
+          <div className="space-y-2">
+            {routeAssignments.map(assignment => (
+              <div key={assignment._id} className="flex items-center justify-between p-2 bg-white rounded border border-slate-200">
+                <div className="flex items-center gap-4 text-sm text-slate-600">
+                  <div className="flex items-center gap-1">
+                    <Bus className="w-3 h-3" />
+                    <span>{assignment.busId?.code}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <User className="w-3 h-3" />
+                    <span>{assignment.driverId?.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    <span>{new Date(assignment.effectiveFrom).toLocaleDateString()}</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <User className="w-3 h-3" />
-                  <span>{assignment.driverId?.name}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
-                  <span>{new Date(assignment.effectiveFrom).toLocaleDateString()}</span>
-                </div>
+                <button
+                  onClick={() => onCancelAssignment(route._id, assignment._id)}
+                  className="text-xs px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 transition"
+                >
+                  Cancel
+                </button>
               </div>
             ))}
-            {routeAssignments.length > 2 && (
-              <p className="text-xs text-slate-500">+{routeAssignments.length - 2} more assignments</p>
-            )}
           </div>
         </div>
       )}

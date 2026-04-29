@@ -1,0 +1,31 @@
+stop_id,route_id,route_name,sequence,stop_name,lat,lng,type
+S01,R01,Mulhal Muglan ↔ UOC,1,Mulhal Muglan Chowk,33.0085,73.1497,Terminal
+S02,R01,Mulhal Muglan ↔ UOC,2,Bhubhar Village,33.002,73.121,Pickup
+S03,R01,Mulhal Muglan ↔ UOC,3,Hasola Turn,32.995,73.098,Pickup
+S04,R01,Mulhal Muglan ↔ UOC,4,Kot Sarang,32.987,73.072,Pickup
+S05,R01,Mulhal Muglan ↔ UOC,5,Dulmial,32.978,73.045,Pickup
+S06,R01,Mulhal Muglan ↔ UOC,6,Karyala,32.97,73.018,Pickup
+S07,R01,Mulhal Muglan ↔ UOC,7,Talagang Road Crossing,32.964,72.99,Pickup
+S08,R01,Mulhal Muglan ↔ UOC,8,Chakwal City - Jinnah Chowk,32.9329,72.8539,Pickup
+S09,R01,Mulhal Muglan ↔ UOC,9,Chakwal Press Club Stop,32.931,72.849,Pickup
+S10,R01,Mulhal Muglan ↔ UOC,10,University of Chakwal Gate,32.9264,72.838,Destination
+S11,R02,UOC ↔ Balkasar,1,University of Chakwal Gate,32.9264,72.838,Terminal
+S12,R02,UOC ↔ Balkasar,2,Chakwal Sabzi Mandi,32.934,72.83,Pickup
+S13,R02,UOC ↔ Balkasar,3,Pail Village Turn,32.938,72.805,Pickup
+S14,R02,UOC ↔ Balkasar,4,Chawli Village,32.941,72.78,Pickup
+S15,R02,UOC ↔ Balkasar,5,Mangwal Stop,32.939,72.755,Pickup
+S16,R02,UOC ↔ Balkasar,6,Bikhari Khurd Chowk,32.937,72.73,Pickup
+S17,R02,UOC ↔ Balkasar,7,Dhudial Road Junction,32.94,72.705,Pickup
+S18,R02,UOC ↔ Balkasar,8,Mengen Village,32.938,72.69,Pickup
+S19,R02,UOC ↔ Balkasar,9,Balkasar Interchange,32.9392,72.6476,Pickup
+S20,R02,UOC ↔ Balkasar,10,Balkasar Main Bazaar,32.9379,72.645,Destination
+S21,R03,Dhudial ↔ UOC,1,Dhudial Main Chowk,33.0658,72.9726,Terminal
+S22,R03,Dhudial ↔ UOC,2,Chak Mura Turn,33.048,72.962,Pickup
+S23,R03,Dhudial ↔ UOC,3,Mohra Awan Stop,33.014,72.953,Pickup
+S24,R03,Dhudial ↔ UOC,4,Padshahan Village,32.999,72.942,Pickup
+S25,R03,Dhudial ↔ UOC,5,Thoa Bahadar,32.98,72.931,Pickup
+S26,R03,Dhudial ↔ UOC,6,Mureed Stop,32.965,72.918,Pickup
+S27,R03,Dhudial ↔ UOC,7,GT Road - Chakwal North,32.95,72.905,Pickup
+S28,R03,Dhudial ↔ UOC,8,Chakwal City - Jinnah Chowk,32.9329,72.8539,Pickup
+S29,R03,Dhudial ↔ UOC,9,Chakwal Press Club Stop,32.931,72.849,Pickup
+S30,R03,Dhudial ↔ UOC,10,University of Chakwal Gate,32.9264,72.838,Destination

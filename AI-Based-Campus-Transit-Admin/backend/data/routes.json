@@ -1,0 +1,35 @@
+[
+  {
+    "_id": "route001",
+    "code": "R-001",
+    "name": "Main Campus Loop",
+    "description": "Engineering Block → Library → Hostels → Main Gate",
+    "distanceKm": 5.5,
+    "estimatedTime": 25,
+    "stops": [
+      "stop001",
+      "stop002",
+      "stop003",
+      "stop004"
+    ],
+    "isActive": true,
+    "createdAt": "2026-04-17T07:44:29.668Z",
+    "updatedAt": "2026-04-17T07:44:29.668Z"
+  },
+  {
+    "_id": "route002",
+    "code": "R-002",
+    "name": "City Campus Express",
+    "description": "City Campus → Main Campus → Student Center",
+    "distanceKm": 12.3,
+    "estimatedTime": 45,
+    "stops": [
+      "stop005",
+      "stop006",
+      "stop007"
+    ],
+    "isActive": true,
+    "createdAt": "2026-04-17T07:44:29.672Z",
+    "updatedAt": "2026-04-17T07:44:29.672Z"
+  }
+]

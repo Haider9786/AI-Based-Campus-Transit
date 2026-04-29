@@ -1,0 +1,41 @@
+[
+  {
+    "_id": "bus001",
+    "code": "BUS-101",
+    "numberPlate": "ABC-123",
+    "model": "Toyota Coaster",
+    "capacity": 30,
+    "status": "active",
+    "mileageKm": 15000,
+    "fuelLevel": 85,
+    "lastMaintenance": "2024-01-15",
+    "createdAt": "2026-04-17T07:44:29.665Z",
+    "updatedAt": "2026-04-17T07:44:29.665Z"
+  },
+  {
+    "_id": "bus002",
+    "code": "BUS-102",
+    "numberPlate": "DEF-456",
+    "model": "Hino AK8J",
+    "capacity": 40,
+    "status": "active",
+    "mileageKm": 22000,
+    "fuelLevel": 60,
+    "lastMaintenance": "2024-02-01",
+    "createdAt": "2026-04-17T07:44:29.666Z",
+    "updatedAt": "2026-04-17T07:44:29.666Z"
+  },
+  {
+    "_id": "bus003",
+    "code": "BUS-103",
+    "numberPlate": "GHI-789",
+    "model": "Isuzu NQR",
+    "capacity": 25,
+    "status": "maintenance",
+    "mileageKm": 35000,
+    "fuelLevel": 45,
+    "lastMaintenance": "2024-03-10",
+    "createdAt": "2026-04-17T07:44:29.667Z",
+    "updatedAt": "2026-04-17T07:44:29.667Z"
+  }
+]

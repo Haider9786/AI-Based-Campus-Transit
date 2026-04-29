@@ -27,11 +27,14 @@ router.get('/latest', auth, async (req, res) => {
         .populate('driverId', 'code name phone')
         .sort({ effectiveFrom: -1 });
 
-      items.push({
-        bus,
-        telemetry,
-        assignment,
-      });
+      // Only include buses with active assignments
+      if (assignment) {
+        items.push({
+          bus,
+          telemetry,
+          assignment,
+        });
+      }
     }
 
     res.json(items);

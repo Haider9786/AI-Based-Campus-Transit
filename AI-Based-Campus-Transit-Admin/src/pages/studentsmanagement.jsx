@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Search, Edit, Trash2 } from "lucide-react";
 import { studentApi } from "../services/api";
+import { socketService } from "../services/socket";
 import Modal, { FormField } from "../components/Modal";
 
 const emptyForm = {
@@ -37,6 +38,18 @@ export default function StudentsManagement() {
 
   useEffect(() => {
     load();
+  }, []);
+
+  // Real-time: refresh when students activate their accounts
+  useEffect(() => {
+    socketService.onStudentActivated((data) => {
+      console.log('Student activated:', data);
+      load(); // Refresh the list to show updated status
+    });
+
+    return () => {
+      socketService.off('student:activated');
+    };
   }, []);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });

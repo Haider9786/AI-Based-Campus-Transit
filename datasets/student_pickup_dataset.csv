@@ -1,0 +1,175 @@
+student_id,student_name,route_id,route_name,pickup_stop,stop_lat,stop_lng,student_lat,student_lng,preferred_pickup_time,preferred_return_time,days_active,semester,gender
+UOC-IT-F2022-001,Fahad Khan,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.002347,73.120563,07:17,17:04,Mon-Fri,6th,Female
+UOC-IT-F2022-002,Danyal Malik,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.00213,73.120198,07:11,15:57,Mon-Fri,5th,Female
+UOC-IT-F2022-003,Ali Rizvi,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.001567,73.121257,08:09,16:23,Mon-Fri,4th,Female
+UOC-IT-F2022-004,Fatima Khan,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.002372,73.120417,07:54,16:13,Mon-Fri,2nd,Male
+UOC-IT-F2022-005,Nadia Chaudhry,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.001415,73.120309,07:44,16:47,Mon-Fri,1st,Female
+UOC-IT-F2022-006,Laiba Rizvi,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.001461,73.121724,07:10,16:40,Mon-Fri,6th,Female
+UOC-IT-F2022-007,Amna Naqvi,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.001558,73.120262,08:24,15:59,Mon-Fri,1st,Male
+UOC-IT-F2022-008,Zain Mirza,R01,Mulhal Muglan ↔ UOC,Bhubhar Village,33.002,73.121,33.001681,73.121233,07:46,15:50,Mon-Fri,3rd,Male
+UOC-IT-F2022-009,Fatima Malik,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.995157,73.097436,07:31,15:50,Mon-Wed-Fri,4th,Male
+UOC-IT-F2022-010,Talha Qureshi,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.995265,73.098588,07:07,15:59,Mon-Fri,3rd,Male
+UOC-IT-F2022-011,Fatima Malik,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.994585,73.098759,07:40,15:57,Mon-Wed-Fri,4th,Female
+UOC-IT-F2022-012,Laiba Kassar,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.994662,73.097566,08:11,16:38,Mon-Fri,6th,Female
+UOC-IT-F2022-013,Maham Naqvi,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.994855,73.097519,07:17,16:35,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-014,Fahad Kassar,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.995183,73.098501,07:54,16:46,Mon-Fri,4th,Male
+UOC-IT-F2022-015,Anas Javed,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.995042,73.098807,07:01,16:57,Mon-Fri,6th,Female
+UOC-IT-F2022-016,Fatima Sheikh,R01,Mulhal Muglan ↔ UOC,Hasola Turn,32.995,73.098,32.994442,73.097888,07:58,15:30,Mon-Fri,5th,Male
+UOC-IT-F2022-017,Zain Butt,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.987491,73.072013,07:25,15:49,Mon-Fri,2nd,Female
+UOC-IT-F2022-018,Muneeb Khan,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.987142,73.07198,07:14,17:28,Mon-Fri,3rd,Male
+UOC-IT-F2022-019,Hassan Qureshi,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.987543,73.072766,07:10,17:03,Mon-Wed-Fri,1st,Female
+UOC-IT-F2022-020,Omer Kassar,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.98723,73.072766,07:21,16:03,Tue-Thu,5th,Male
+UOC-IT-F2022-021,Junaid Rizvi,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.987367,73.072325,07:39,16:21,Mon-Fri,4th,Female
+UOC-IT-F2022-022,Iqra Chaudhry,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.986638,73.071253,07:02,16:45,Tue-Thu,2nd,Female
+UOC-IT-F2022-023,Asad Khan,R01,Mulhal Muglan ↔ UOC,Kot Sarang,32.987,73.072,32.986383,73.072225,07:29,15:38,Mon-Fri,3rd,Male
+UOC-IT-F2022-024,Faisal Abbasi,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.978243,73.04451,07:16,17:02,Tue-Thu,5th,Male
+UOC-IT-F2022-025,Faisal Hussain,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.978442,73.04447,07:12,16:54,Mon-Wed-Fri,3rd,Male
+UOC-IT-F2022-026,Sara Javed,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.978523,73.044236,08:23,16:52,Mon-Fri,1st,Male
+UOC-IT-F2022-027,Nadia Chaudhry,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.977639,73.044469,07:57,15:47,Mon-Wed-Fri,2nd,Male
+UOC-IT-F2022-028,Laiba Qureshi,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.978538,73.044272,08:10,15:42,Mon-Fri,6th,Female
+UOC-IT-F2022-029,Ahmed Malik,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.978613,73.045597,07:21,16:22,Mon-Wed-Fri,4th,Male
+UOC-IT-F2022-030,Rabia Ahmed,R01,Mulhal Muglan ↔ UOC,Dulmial,32.978,73.045,32.977518,73.044147,07:49,16:03,Mon-Wed-Fri,3rd,Male
+UOC-IT-F2022-031,Talha Hussain,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.969504,73.017652,07:07,16:44,Tue-Thu,1st,Female
+UOC-IT-F2022-032,Maryam Ahmed,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.969353,73.01796,08:07,15:50,Mon-Fri,5th,Male
+UOC-IT-F2022-033,Waqar Malik,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.970137,73.0183,07:30,16:21,Mon-Fri,5th,Male
+UOC-IT-F2022-034,Huzaifa Hashmi,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.969338,73.017284,08:24,16:44,Tue-Thu,5th,Male
+UOC-IT-F2022-035,Ayesha Raja,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.970244,73.017682,07:33,16:20,Mon-Fri,6th,Female
+UOC-IT-F2022-036,Sana Javed,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.969736,73.018431,07:09,15:31,Mon-Wed-Fri,5th,Female
+UOC-IT-F2022-037,Zain Malik,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.970054,73.01801,07:16,17:29,Mon-Fri,1st,Male
+UOC-IT-F2022-038,Amna Butt,R01,Mulhal Muglan ↔ UOC,Karyala,32.97,73.018,32.969508,73.018572,08:30,16:08,Tue-Thu,6th,Female
+UOC-IT-F2022-039,Talha Butt,R01,Mulhal Muglan ↔ UOC,Talagang Road Crossing,32.964,72.99,32.964621,72.989321,07:17,16:03,Mon-Fri,1st,Female
+UOC-IT-F2022-040,Talha Kassar,R01,Mulhal Muglan ↔ UOC,Talagang Road Crossing,32.964,72.99,32.963673,72.99018,07:43,15:56,Mon-Fri,5th,Male
+UOC-IT-F2022-041,Ayesha Ahmed,R01,Mulhal Muglan ↔ UOC,Talagang Road Crossing,32.964,72.99,32.963414,72.989869,07:35,15:35,Mon-Fri,3rd,Male
+UOC-IT-F2022-042,Ayesha Awan,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.933247,72.853989,07:54,16:41,Mon-Fri,1st,Male
+UOC-IT-F2022-043,Tariq Rizvi,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932233,72.853676,08:10,15:48,Mon-Wed-Fri,2nd,Male
+UOC-IT-F2022-044,Sana Siddiqui,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.933473,72.854407,07:05,17:25,Mon-Fri,2nd,Female
+UOC-IT-F2022-045,Faisal Chaudhry,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.93269,72.854003,07:52,16:49,Mon-Fri,2nd,Male
+UOC-IT-F2022-046,Waqar Baig,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932217,72.854305,07:42,17:10,Mon-Wed-Fri,6th,Female
+UOC-IT-F2022-047,Faisal Abbasi,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.93241,72.854245,07:48,17:21,Mon-Fri,4th,Male
+UOC-IT-F2022-048,Imran Javed,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932684,72.854449,07:29,15:58,Mon-Fri,6th,Male
+UOC-IT-F2022-049,Rabia Sheikh,R01,Mulhal Muglan ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932582,72.853163,07:35,16:14,Tue-Thu,4th,Female
+UOC-IT-F2022-050,Nadia Khan,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930447,72.849806,07:22,16:44,Mon-Fri,1st,Male
+UOC-IT-F2022-051,Anas Baig,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930778,72.84949,07:55,16:47,Tue-Thu,1st,Male
+UOC-IT-F2022-052,Sarim Raja,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930647,72.849358,07:00,16:36,Tue-Thu,6th,Female
+UOC-IT-F2022-053,Imran Siddiqui,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930901,72.849769,07:42,16:49,Mon-Fri,6th,Male
+UOC-IT-F2022-054,Sana Gillani,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930726,72.848843,07:51,16:59,Mon-Fri,5th,Male
+UOC-IT-F2022-055,Imran Baig,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.931237,72.848793,07:22,16:48,Tue-Thu,3rd,Male
+UOC-IT-F2022-056,Talha Khan,R01,Mulhal Muglan ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930718,72.848504,08:14,16:47,Mon-Fri,4th,Male
+UOC-IT-F2022-057,Junaid Gillani,R01,Mulhal Muglan ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926361,72.838687,07:21,16:54,Mon-Fri,3rd,Female
+UOC-IT-F2022-058,Raza Sheikh,R01,Mulhal Muglan ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.925816,72.838774,07:30,16:56,Mon-Fri,2nd,Male
+UOC-IT-F2022-059,Tariq Khan,R01,Mulhal Muglan ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.925748,72.838829,08:18,17:18,Mon-Fri,4th,Male
+UOC-IT-F2022-060,Sarim Raja,R01,Mulhal Muglan ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926714,72.837801,07:51,16:01,Mon-Fri,6th,Female
+UOC-IT-F2022-061,Ahmed Chaudhry,R01,Mulhal Muglan ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.9268,72.837519,08:29,16:36,Mon-Wed-Fri,1st,Female
+UOC-IT-F2022-062,Faisal Chaudhry,R01,Mulhal Muglan ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926337,72.838516,08:25,16:37,Tue-Thu,5th,Male
+UOC-IT-F2022-063,Raza Gillani,R02,UOC ↔ Balkasar,Chakwal Sabzi Mandi,32.934,72.83,32.933895,72.830697,07:57,17:24,Mon-Fri,6th,Male
+UOC-IT-F2022-064,Iqra Abbasi,R02,UOC ↔ Balkasar,Chakwal Sabzi Mandi,32.934,72.83,32.934362,72.830582,07:35,17:08,Tue-Thu,4th,Female
+UOC-IT-F2022-065,Faisal Abbasi,R02,UOC ↔ Balkasar,Chakwal Sabzi Mandi,32.934,72.83,32.933914,72.830366,07:30,16:04,Mon-Fri,3rd,Female
+UOC-IT-F2022-066,Hamza Kassar,R02,UOC ↔ Balkasar,Chakwal Sabzi Mandi,32.934,72.83,32.933498,72.8298,07:19,17:00,Mon-Fri,1st,Male
+UOC-IT-F2022-067,Sara Sheikh,R02,UOC ↔ Balkasar,Chakwal Sabzi Mandi,32.934,72.83,32.934061,72.829856,07:26,17:16,Mon-Wed-Fri,4th,Female
+UOC-IT-F2022-068,Ali Naqvi,R02,UOC ↔ Balkasar,Chakwal Sabzi Mandi,32.934,72.83,32.933828,72.829154,07:45,16:08,Mon-Wed-Fri,4th,Female
+UOC-IT-F2022-069,Danyal Hashmi,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.938572,72.80498,07:34,16:25,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-070,Nadia Mirza,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.938322,72.805583,07:16,16:49,Tue-Thu,1st,Male
+UOC-IT-F2022-071,Huzaifa Naqvi,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.938234,72.804287,07:54,15:47,Mon-Wed-Fri,2nd,Male
+UOC-IT-F2022-072,Ayesha Mirza,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.937752,72.804922,07:43,17:07,Mon-Wed-Fri,3rd,Male
+UOC-IT-F2022-073,Ayesha Malik,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.937957,72.805426,07:06,16:14,Mon-Fri,6th,Male
+UOC-IT-F2022-074,Usman Khan,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.938646,72.804485,07:02,16:49,Mon-Fri,2nd,Male
+UOC-IT-F2022-075,Nimra Chaudhry,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.938092,72.804517,08:29,16:02,Mon-Fri,2nd,Female
+UOC-IT-F2022-076,Anas Chaudhry,R02,UOC ↔ Balkasar,Pail Village Turn,32.938,72.805,32.938399,72.804424,07:39,15:43,Tue-Thu,1st,Male
+UOC-IT-F2022-077,Sidra Mirza,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.941635,72.779483,08:15,16:58,Mon-Fri,1st,Female
+UOC-IT-F2022-078,Sana Hashmi,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.941439,72.780507,08:12,17:10,Mon-Fri,3rd,Female
+UOC-IT-F2022-079,Maham Siddiqui,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.94038,72.780253,07:01,17:18,Mon-Wed-Fri,4th,Male
+UOC-IT-F2022-080,Maham Siddiqui,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.941195,72.780563,08:30,15:49,Mon-Wed-Fri,2nd,Female
+UOC-IT-F2022-081,Muneeb Abbasi,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.941167,72.780719,08:01,16:29,Mon-Wed-Fri,6th,Female
+UOC-IT-F2022-082,Fatima Sheikh,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.941506,72.780566,07:11,16:05,Mon-Wed-Fri,2nd,Male
+UOC-IT-F2022-083,Sarim Hashmi,R02,UOC ↔ Balkasar,Chawli Village,32.941,72.78,32.941242,72.77972,08:03,17:18,Mon-Fri,2nd,Male
+UOC-IT-F2022-084,Hira Abbasi,R02,UOC ↔ Balkasar,Mangwal Stop,32.939,72.755,32.938771,72.755651,08:29,17:22,Mon-Fri,5th,Male
+UOC-IT-F2022-085,Muneeb Raja,R02,UOC ↔ Balkasar,Mangwal Stop,32.939,72.755,32.938404,72.755377,08:02,16:41,Mon-Fri,6th,Male
+UOC-IT-F2022-086,Areeba Javed,R02,UOC ↔ Balkasar,Mangwal Stop,32.939,72.755,32.939421,72.754303,07:28,16:21,Mon-Fri,3rd,Female
+UOC-IT-F2022-087,Huzaifa Siddiqui,R02,UOC ↔ Balkasar,Mangwal Stop,32.939,72.755,32.938962,72.755053,07:54,17:05,Tue-Thu,3rd,Male
+UOC-IT-F2022-088,Laiba Abbasi,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.936722,72.729539,07:24,16:10,Mon-Fri,6th,Female
+UOC-IT-F2022-089,Waqar Raja,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.936592,72.729973,08:15,17:07,Tue-Thu,5th,Male
+UOC-IT-F2022-090,Zain Raja,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.936707,72.729762,07:38,15:31,Tue-Thu,2nd,Male
+UOC-IT-F2022-091,Usman Ahmed,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.937077,72.730338,07:16,16:51,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-092,Sarim Butt,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.936956,72.729898,07:23,15:36,Mon-Fri,4th,Male
+UOC-IT-F2022-093,Bilal Mirza,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.936988,72.730132,08:27,15:36,Mon-Fri,2nd,Female
+UOC-IT-F2022-094,Sana Malik,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.93771,72.729347,07:53,16:47,Tue-Thu,5th,Male
+UOC-IT-F2022-095,Muneeb Mirza,R02,UOC ↔ Balkasar,Bikhari Khurd Chowk,32.937,72.73,32.936929,72.729902,08:15,16:24,Mon-Fri,5th,Female
+UOC-IT-F2022-096,Raza Chaudhry,R02,UOC ↔ Balkasar,Dhudial Road Junction,32.94,72.705,32.940643,72.7045,07:27,16:03,Mon-Fri,2nd,Male
+UOC-IT-F2022-097,Waqar Rizvi,R02,UOC ↔ Balkasar,Dhudial Road Junction,32.94,72.705,32.939389,72.704148,07:57,16:58,Tue-Thu,4th,Male
+UOC-IT-F2022-098,Usman Qureshi,R02,UOC ↔ Balkasar,Dhudial Road Junction,32.94,72.705,32.939695,72.704628,07:58,15:39,Mon-Fri,3rd,Female
+UOC-IT-F2022-099,Imran Baig,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.937446,72.689529,07:19,17:26,Mon-Fri,2nd,Male
+UOC-IT-F2022-100,Hassan Awan,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.938421,72.690163,08:12,17:27,Mon-Fri,4th,Male
+UOC-IT-F2022-101,Laiba Butt,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.938287,72.690758,08:04,16:39,Mon-Wed-Fri,4th,Male
+UOC-IT-F2022-102,Anas Ahmed,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.93856,72.690402,08:17,16:02,Mon-Fri,1st,Male
+UOC-IT-F2022-103,Sarim Naqvi,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.938648,72.690856,08:26,17:15,Mon-Fri,5th,Male
+UOC-IT-F2022-104,Waqar Hussain,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.938027,72.689901,07:35,15:53,Tue-Thu,4th,Female
+UOC-IT-F2022-105,Areeba Malik,R02,UOC ↔ Balkasar,Mengen Village,32.938,72.69,32.937957,72.689843,07:41,16:55,Mon-Fri,2nd,Male
+UOC-IT-F2022-106,Areeba Butt,R02,UOC ↔ Balkasar,Balkasar Interchange,32.9392,72.6476,32.939434,72.64743,08:10,15:34,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-107,Ayesha Sheikh,R02,UOC ↔ Balkasar,Balkasar Interchange,32.9392,72.6476,32.938648,72.648067,08:05,17:15,Mon-Fri,6th,Female
+UOC-IT-F2022-108,Laiba Baig,R02,UOC ↔ Balkasar,Balkasar Interchange,32.9392,72.6476,32.938559,72.647632,08:19,17:06,Mon-Wed-Fri,6th,Male
+UOC-IT-F2022-109,Hassan Raja,R02,UOC ↔ Balkasar,Balkasar Interchange,32.9392,72.6476,32.938865,72.646968,07:36,16:26,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-110,Anas Qureshi,R02,UOC ↔ Balkasar,Balkasar Interchange,32.9392,72.6476,32.939502,72.647276,07:01,16:40,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-111,Fahad Javed,R02,UOC ↔ Balkasar,Balkasar Interchange,32.9392,72.6476,32.939843,72.647853,07:19,16:33,Mon-Fri,5th,Female
+UOC-IT-F2022-112,Sara Hussain,R02,UOC ↔ Balkasar,Balkasar Main Bazaar,32.9379,72.645,32.93859,72.644561,08:10,15:48,Mon-Wed-Fri,2nd,Female
+UOC-IT-F2022-113,Shahzaib Kassar,R02,UOC ↔ Balkasar,Balkasar Main Bazaar,32.9379,72.645,32.938423,72.644617,07:53,16:13,Tue-Thu,3rd,Male
+UOC-IT-F2022-114,Zara Butt,R02,UOC ↔ Balkasar,Balkasar Main Bazaar,32.9379,72.645,32.938385,72.645137,08:24,16:32,Mon-Fri,4th,Female
+UOC-IT-F2022-115,Nimra Siddiqui,R02,UOC ↔ Balkasar,Balkasar Main Bazaar,32.9379,72.645,32.937659,72.64545,07:48,16:28,Mon-Fri,2nd,Female
+UOC-IT-F2022-116,Faisal Naqvi,R02,UOC ↔ Balkasar,Balkasar Main Bazaar,32.9379,72.645,32.937732,72.64561,07:52,15:35,Mon-Fri,6th,Male
+UOC-IT-F2022-117,Sidra Mirza,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.048702,72.962501,08:23,15:49,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-118,Shahzaib Naqvi,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.047759,72.961315,07:56,15:42,Tue-Thu,4th,Male
+UOC-IT-F2022-119,Tariq Baig,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.048533,72.962806,07:09,16:30,Mon-Fri,3rd,Female
+UOC-IT-F2022-120,Rabia Malik,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.048506,72.962604,08:08,16:18,Mon-Fri,6th,Female
+UOC-IT-F2022-121,Areeba Rizvi,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.047333,72.96126,08:20,16:57,Mon-Fri,2nd,Female
+UOC-IT-F2022-122,Hamza Baig,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.048688,72.962446,08:30,17:21,Mon-Fri,4th,Male
+UOC-IT-F2022-123,Sana Khan,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.047347,72.962508,07:37,16:15,Mon-Fri,4th,Male
+UOC-IT-F2022-124,Faisal Gillani,R03,Dhudial ↔ UOC,Chak Mura Turn,33.048,72.962,33.047874,72.962312,07:23,15:51,Mon-Fri,1st,Female
+UOC-IT-F2022-125,Raza Qureshi,R03,Dhudial ↔ UOC,Mohra Awan Stop,33.014,72.953,33.013997,72.953143,07:29,16:29,Mon-Fri,4th,Male
+UOC-IT-F2022-126,Ahmed Javed,R03,Dhudial ↔ UOC,Mohra Awan Stop,33.014,72.953,33.014577,72.953304,07:20,15:39,Mon-Wed-Fri,3rd,Female
+UOC-IT-F2022-127,Sana Baig,R03,Dhudial ↔ UOC,Mohra Awan Stop,33.014,72.953,33.014274,72.952926,07:38,15:55,Mon-Wed-Fri,4th,Male
+UOC-IT-F2022-128,Faisal Mirza,R03,Dhudial ↔ UOC,Mohra Awan Stop,33.014,72.953,33.014103,72.953128,08:29,16:07,Mon-Fri,6th,Male
+UOC-IT-F2022-129,Fatima Khan,R03,Dhudial ↔ UOC,Mohra Awan Stop,33.014,72.953,33.014095,72.953318,07:06,17:26,Tue-Thu,6th,Male
+UOC-IT-F2022-130,Zara Qureshi,R03,Dhudial ↔ UOC,Mohra Awan Stop,33.014,72.953,33.014154,72.952747,08:21,15:54,Tue-Thu,3rd,Female
+UOC-IT-F2022-131,Omer Chaudhry,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.99958,72.942251,07:39,17:10,Mon-Wed-Fri,1st,Female
+UOC-IT-F2022-132,Amna Kassar,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.998411,72.941649,07:53,15:52,Mon-Fri,2nd,Female
+UOC-IT-F2022-133,Amna Gillani,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.999003,72.94161,07:21,16:02,Mon-Wed-Fri,3rd,Female
+UOC-IT-F2022-134,Nadia Chaudhry,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.998954,72.941272,07:28,17:20,Mon-Wed-Fri,5th,Male
+UOC-IT-F2022-135,Hamza Mirza,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.998301,72.942063,07:58,16:17,Mon-Fri,5th,Male
+UOC-IT-F2022-136,Amna Chaudhry,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.999251,72.941951,08:19,17:23,Tue-Thu,3rd,Female
+UOC-IT-F2022-137,Asad Malik,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.999195,72.941939,08:29,16:08,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-138,Usman Ahmed,R03,Dhudial ↔ UOC,Padshahan Village,32.999,72.942,32.998719,72.941987,07:12,16:00,Tue-Thu,2nd,Male
+UOC-IT-F2022-139,Amna Rizvi,R03,Dhudial ↔ UOC,Thoa Bahadar,32.98,72.931,32.979884,72.931415,07:19,17:23,Mon-Wed-Fri,6th,Male
+UOC-IT-F2022-140,Areeba Hashmi,R03,Dhudial ↔ UOC,Thoa Bahadar,32.98,72.931,32.979868,72.931774,07:04,16:58,Mon-Fri,2nd,Male
+UOC-IT-F2022-141,Iqra Qureshi,R03,Dhudial ↔ UOC,Thoa Bahadar,32.98,72.931,32.980511,72.930314,08:27,16:17,Tue-Thu,6th,Male
+UOC-IT-F2022-142,Hassan Mirza,R03,Dhudial ↔ UOC,Thoa Bahadar,32.98,72.931,32.979678,72.931802,07:58,15:41,Mon-Fri,6th,Female
+UOC-IT-F2022-143,Anas Khan,R03,Dhudial ↔ UOC,Thoa Bahadar,32.98,72.931,32.979354,72.930715,07:16,17:10,Tue-Thu,2nd,Male
+UOC-IT-F2022-144,Talha Raja,R03,Dhudial ↔ UOC,Thoa Bahadar,32.98,72.931,32.980124,72.931536,07:29,16:12,Mon-Fri,5th,Male
+UOC-IT-F2022-145,Tariq Kassar,R03,Dhudial ↔ UOC,Mureed Stop,32.965,72.918,32.965058,72.918511,07:14,16:54,Mon-Fri,2nd,Male
+UOC-IT-F2022-146,Hira Qureshi,R03,Dhudial ↔ UOC,Mureed Stop,32.965,72.918,32.965128,72.91717,07:33,15:36,Mon-Fri,6th,Male
+UOC-IT-F2022-147,Muneeb Chaudhry,R03,Dhudial ↔ UOC,Mureed Stop,32.965,72.918,32.965353,72.917959,07:46,16:35,Tue-Thu,1st,Male
+UOC-IT-F2022-148,Shahzaib Qureshi,R03,Dhudial ↔ UOC,Mureed Stop,32.965,72.918,32.96564,72.917218,08:24,16:36,Mon-Fri,4th,Female
+UOC-IT-F2022-149,Ali Ahmed,R03,Dhudial ↔ UOC,Mureed Stop,32.965,72.918,32.965717,72.918595,07:54,16:57,Mon-Fri,4th,Female
+UOC-IT-F2022-150,Bilal Malik,R03,Dhudial ↔ UOC,GT Road – Chakwal North,32.95,72.905,32.949744,72.904398,07:16,16:05,Tue-Thu,6th,Female
+UOC-IT-F2022-151,Talha Sheikh,R03,Dhudial ↔ UOC,GT Road – Chakwal North,32.95,72.905,32.949829,72.905167,07:37,16:28,Tue-Thu,5th,Male
+UOC-IT-F2022-152,Zain Chaudhry,R03,Dhudial ↔ UOC,GT Road – Chakwal North,32.95,72.905,32.950507,72.905258,08:10,17:02,Mon-Fri,4th,Male
+UOC-IT-F2022-153,Asad Baig,R03,Dhudial ↔ UOC,GT Road – Chakwal North,32.95,72.905,32.949768,72.90492,07:53,17:03,Mon-Fri,3rd,Male
+UOC-IT-F2022-154,Maryam Abbasi,R03,Dhudial ↔ UOC,GT Road – Chakwal North,32.95,72.905,32.949819,72.904405,08:00,15:38,Mon-Fri,1st,Male
+UOC-IT-F2022-155,Maham Chaudhry,R03,Dhudial ↔ UOC,GT Road – Chakwal North,32.95,72.905,32.950352,72.904782,07:16,16:41,Mon-Fri,5th,Female
+UOC-IT-F2022-156,Nadia Chaudhry,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932772,72.85454,07:54,17:21,Mon-Fri,3rd,Female
+UOC-IT-F2022-157,Sana Siddiqui,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.93233,72.853913,07:19,16:54,Mon-Wed-Fri,2nd,Male
+UOC-IT-F2022-158,Hira Rizvi,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.93271,72.85435,08:13,15:58,Mon-Wed-Fri,5th,Female
+UOC-IT-F2022-159,Raza Rizvi,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932219,72.854635,08:28,16:04,Mon-Fri,2nd,Male
+UOC-IT-F2022-160,Sana Sheikh,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.932686,72.853354,07:18,16:42,Mon-Wed-Fri,1st,Male
+UOC-IT-F2022-161,Ali Malik,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.933254,72.853412,07:53,16:28,Mon-Fri,2nd,Male
+UOC-IT-F2022-162,Sana Sheikh,R03,Dhudial ↔ UOC,Chakwal City – Jinnah Chowk,32.9329,72.8539,32.933298,72.854016,07:10,17:23,Mon-Fri,2nd,Male
+UOC-IT-F2022-163,Hassan Malik,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930672,72.849277,08:02,16:47,Mon-Wed-Fri,4th,Male
+UOC-IT-F2022-164,Junaid Gillani,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930445,72.84888,07:36,16:56,Tue-Thu,4th,Female
+UOC-IT-F2022-165,Sana Ahmed,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930598,72.84983,07:07,15:30,Mon-Fri,3rd,Male
+UOC-IT-F2022-166,Omer Abbasi,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930697,72.848349,08:03,17:05,Mon-Wed-Fri,2nd,Male
+UOC-IT-F2022-167,Sidra Rizvi,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.931293,72.849,08:25,17:13,Mon-Fri,1st,Male
+UOC-IT-F2022-168,Usman Baig,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930308,72.849721,07:40,16:43,Mon-Wed-Fri,5th,Male
+UOC-IT-F2022-169,Sara Butt,R03,Dhudial ↔ UOC,Chakwal Press Club Stop,32.931,72.849,32.930447,72.848179,07:41,15:51,Tue-Thu,4th,Female
+UOC-IT-F2022-170,Hamza Baig,R03,Dhudial ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926895,72.83756,08:15,16:21,Tue-Thu,1st,Male
+UOC-IT-F2022-171,Sana Sheikh,R03,Dhudial ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926,72.838478,07:09,16:35,Mon-Fri,5th,Female
+UOC-IT-F2022-172,Imran Siddiqui,R03,Dhudial ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926186,72.838785,08:22,17:14,Mon-Fri,2nd,Male
+UOC-IT-F2022-173,Tariq Abbasi,R03,Dhudial ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.925965,72.838175,08:23,15:39,Mon-Fri,6th,Male
+UOC-IT-F2022-174,Laiba Naqvi,R03,Dhudial ↔ UOC,University of Chakwal Gate,32.9264,72.838,32.926774,72.837913,08:12,16:52,Tue-Thu,3rd,Female

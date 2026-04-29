@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { sosApi } from "../services/api";
+import { socketService } from "../services/socket";
 
 /* Map view removed: Leaflet imports and marker icon configuration are no longer needed */
 
@@ -32,6 +33,7 @@ export default function SOSEmergency() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | pending | responding | resolved
   const [priorityFilter, setPriorityFilter] = useState("all"); // all | high | medium | low
+  const [toast, setToast] = useState(null); // { type, message }
 
   // compute derived counts
   const counts = useMemo(() => {
@@ -93,6 +95,62 @@ export default function SOSEmergency() {
     load();
   }, []);
 
+  // Real-time socket.io listeners for SOS (socket connected globally in MainLayout)
+  useEffect(() => {
+    console.log('[SOS Emergency] Setting up socket listeners. Socket connected:', socketService.connected, 'Socket ID:', socketService.getSocket()?.id);
+    
+    // Debug: Log all incoming socket events
+    const debugListener = (eventName) => (data) => {
+      console.log(`[SOS Emergency] Received ${eventName}:`, data);
+    };
+    
+    // Listen for new SOS alerts from mobile app
+    socketService.onSOSAlert((data) => {
+      console.log('[SOS Emergency] New SOS alert received:', data);
+      // Reload alerts to get the new one with populated data
+      load();
+
+      // Show toast notification
+      const studentName = data.sosAlert?.studentId?.name || 'A student';
+      setToast({
+        type: 'sos',
+        message: `🚨 SOS Alert from ${studentName}!`
+      });
+
+      // Auto-hide toast after 5 seconds
+      setTimeout(() => setToast(null), 5000);
+
+      // Show browser notification if supported
+      if (Notification.permission === 'granted') {
+        new Notification('🚨 SOS Alert', {
+          body: `Emergency from ${studentName}`,
+          icon: '/favicon.ico'
+        });
+      }
+    });
+
+    // Also listen using generic on for debugging
+    socketService.on('sos:alert', debugListener('sos:alert'));
+    socketService.on('sos:updated', debugListener('sos:updated'));
+
+    // Listen for SOS updates (resolved, responding)
+    socketService.onSOSUpdated((data) => {
+      console.log('[SOS Emergency] SOS updated:', data);
+      load();
+    });
+
+    // Request notification permission
+    if (Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    return () => {
+      // Clean up listeners only - socket remains connected globally
+      socketService.off('sos:alert');
+      socketService.off('sos:updated');
+    };
+  }, []);
+
   // broadcast active SOS count (pending + responding) so other components (e.g., Sidebar) can show a live badge
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -103,8 +161,6 @@ export default function SOSEmergency() {
       );
     }
   }, [counts.pending, counts.responding]);
-
-  // no realtime simulation: alerts remain as initial static list and any manual updates
 
   // filters + search
   const filtered = useMemo(() => {
@@ -157,7 +213,23 @@ export default function SOSEmergency() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed top-4 right-4 z-50 animate-bounce">
+          <div className="bg-red-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center gap-3">
+            <AlertTriangle className="w-6 h-6" />
+            <span className="font-semibold">{toast.message}</span>
+            <button 
+              onClick={() => setToast(null)}
+              className="ml-2 text-white/80 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -171,11 +243,6 @@ export default function SOSEmergency() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="text-right">
-            <p className="text-sm text-slate-600">Live SOS</p>
-            <p className="text-slate-900">{loading ? 'Loading...' : 'Live data'}</p>
-          </div>
-
           <button
             onClick={load}
             disabled={loading}

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Users, UserCog, Bus, AlertTriangle, DollarSign, CheckCircle2, TrendingUp, Activity, RefreshCw } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { dashboardApi, sosApi, complaintApi, feePaymentApi, busApi } from '../services/api';
+import { dashboardApi, sosApi, complaintApi, feePaymentApi, busApi, aiMlApi, routeApi } from '../services/api';
+import { socketService } from '../services/socket';
 
 export function DashboardHome() {
   const [now, setNow] = useState(new Date());
@@ -12,6 +13,12 @@ export function DashboardHome() {
   const [complaints, setComplaints] = useState([]);
   const [feePayments, setFeePayments] = useState([]);
   const [buses, setBuses] = useState([]);
+  const [routes, setRoutes] = useState([]);
+  const [mlBusy, setMlBusy] = useState('');
+  const [mlMessage, setMlMessage] = useState('');
+  const [mlAlerts, setMlAlerts] = useState([]);
+  const [mlStops, setMlStops] = useState([]);
+  const [mlOptimization, setMlOptimization] = useState(null);
 
   // Update time every minute
   useEffect(() => {
@@ -30,13 +37,15 @@ export function DashboardHome() {
         sosData,
         complaintsData,
         feePaymentsData,
-        busesData
+        busesData,
+        routesData
       ] = await Promise.all([
         dashboardApi.stats(),
         sosApi.list(),
         complaintApi.list(),
         feePaymentApi.list(),
-        busApi.list()
+        busApi.list(),
+        routeApi.list()
       ]);
 
       setStats(statsData);
@@ -44,6 +53,7 @@ export function DashboardHome() {
       setComplaints(complaintsData.slice(0, 5));
       setFeePayments(feePaymentsData);
       setBuses(busesData);
+      setRoutes(routesData);
     } catch (err) {
       setError(`Failed to load dashboard data: ${err.message}`);
     } finally {
@@ -51,12 +61,154 @@ export function DashboardHome() {
     }
   };
 
-  // Initial data fetch and periodic refresh
+  // Initial data fetch
   useEffect(() => {
     fetchDashboardData();
-    const interval = setInterval(fetchDashboardData, 30000); // Refresh every 30 seconds
-    return () => clearInterval(interval);
   }, []);
+
+  // Real-time socket subscriptions
+  useEffect(() => {
+    // Listen for dashboard updates
+    socketService.onDashboardUpdate((data) => {
+      console.log('Dashboard update received:', data);
+      fetchDashboardData();
+    });
+
+    // Listen for SOS alerts
+    socketService.onSOSAlert((data) => {
+      console.log('New SOS alert received:', data);
+      fetchDashboardData();
+    });
+
+    // Listen for SOS updates
+    socketService.onSOSUpdated((data) => {
+      console.log('SOS updated:', data);
+      setSosAlerts((prev) => {
+        const exists = prev.find((a) => a._id === data._id);
+        if (exists) {
+          return prev.map((a) => (a._id === data._id ? { ...a, ...data } : a));
+        }
+        return [data, ...prev];
+      });
+    });
+
+    // Listen for complaint updates
+    socketService.onComplaintNew((data) => {
+      console.log('New complaint received:', data);
+      fetchDashboardData();
+    });
+
+    socketService.onComplaintUpdated((data) => {
+      console.log('Complaint updated:', data);
+      setComplaints((prev) => {
+        const exists = prev.find((c) => c._id === data._id);
+        if (exists) {
+          return prev.map((c) => (c._id === data._id ? { ...c, ...data } : c));
+        }
+        return [data, ...prev];
+      });
+    });
+
+    // Listen for bus updates
+    socketService.onBusUpdated((data) => {
+      console.log('Bus updated:', data);
+      setBuses((prev) => prev.map((b) => (b._id === data._id ? { ...b, ...data } : b)));
+    });
+
+    // Listen for student/driver activations (account setup)
+    socketService.onStudentActivated((data) => {
+      console.log('Student activated:', data);
+      // Show notification or refresh stats
+      fetchDashboardData();
+    });
+
+    socketService.onDriverActivated((data) => {
+      console.log('Driver activated:', data);
+      // Show notification or refresh stats
+      fetchDashboardData();
+    });
+
+    socketService.onMaintenanceAlerts((data) => {
+      setMlAlerts(Array.isArray(data) ? data : []);
+      setMlMessage(`Realtime maintenance alerts updated (${Array.isArray(data) ? data.length : 0})`);
+    });
+
+    socketService.onStopSuggestions((data) => {
+      setMlStops(Array.isArray(data) ? data : []);
+      setMlMessage(`Realtime stop suggestions received (${Array.isArray(data) ? data.length : 0})`);
+    });
+
+    socketService.onRouteOptimized((data) => {
+      setMlOptimization(data || null);
+      setMlMessage('Realtime optimized route received');
+    });
+
+    return () => {
+      // Clean up listeners when component unmounts
+      socketService.off('dashboard:update');
+      socketService.off('sos:alert');
+      socketService.off('sos:updated');
+      socketService.off('complaint:new');
+      socketService.off('complaint:updated');
+      socketService.off('bus:updated');
+      socketService.off('student:activated');
+      socketService.off('driver:activated');
+      socketService.off('maintenance:alerts');
+      socketService.off('stops:suggestions');
+      socketService.off('route:optimized');
+    };
+  }, []);
+
+  const runMaintenance = async () => {
+    try {
+      setMlBusy('maintenance');
+      const res = await aiMlApi.runMaintenanceAnalysis({
+        useDataset: true,
+        thresholds: { mileageSinceServiceKm: 7000, engineHours: 220, daysSinceService: 75 },
+      });
+      setMlAlerts(res.alerts || []);
+      setMlMessage(`Maintenance model completed: ${res.count || 0} alerts`);
+    } catch (err) {
+      setMlMessage(`Maintenance run failed: ${err.message}`);
+    } finally {
+      setMlBusy('');
+    }
+  };
+
+  const runStopSuggestions = async () => {
+    try {
+      setMlBusy('stops');
+      const res = await aiMlApi.suggestStops({ useDataset: true });
+      setMlStops(res.suggestions || []);
+      setMlMessage(`Stop suggestion completed with k=${res.k || 0}`);
+    } catch (err) {
+      setMlMessage(`Stop suggestion failed: ${err.message}`);
+    } finally {
+      setMlBusy('');
+    }
+  };
+
+  const runRouteOptimization = async () => {
+    try {
+      if (!routes.length) {
+        setMlMessage('No routes found for optimization');
+        return;
+      }
+      setMlBusy('routes');
+      const res = await aiMlApi.optimizeRoute({
+        routeId: routes[0]._id,
+        useDataset: true,
+        maxRideMinutes: 75,
+        driverShiftLimitMinutes: 480,
+      });
+      setMlOptimization(res);
+      setMlMessage(`Route optimization completed using ${res.solver}`);
+    } catch (err) {
+      setMlMessage(`Route optimization failed: ${err.message}`);
+    } finally {
+      setMlBusy('');
+    }
+  };
 
   const formattedDate = now.toLocaleDateString(undefined, {
     weekday: 'long',
@@ -72,6 +224,16 @@ export function DashboardHome() {
       fetchDashboardData(); // Refresh data
     } catch (err) {
       console.error('Failed to respond to SOS:', err);
+    }
+  };
+
+  // Handle complaint resolution
+  const handleComplaintResolve = async (complaintId) => {
+    try {
+      await complaintApi.update(complaintId, { status: 'resolved' });
+      fetchDashboardData(); // Refresh data
+    } catch (err) {
+      console.error('Failed to resolve complaint:', err);
     }
   };
 
@@ -283,6 +445,61 @@ export function DashboardHome() {
         </div>
       )}
 
+      {/* Complaints Section */}
+      {complaints.length > 0 && (
+        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-orange-200 rounded-xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-orange-900">Student Complaints</h2>
+                <p className="text-orange-700 text-sm">{complaints.length} complaints need review</p>
+              </div>
+            </div>
+            <button className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+              View All Complaints
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {complaints.slice(0, 6).map((complaint, index) => (
+              <div key={complaint._id} className="bg-white rounded-lg p-4 border-l-4 border-orange-500">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-orange-600">#{index + 1}</span>
+                    <span className="text-xs px-2 py-1 bg-orange-100 text-orange-800 rounded">{complaint.category}</span>
+                  </div>
+                  <span className={`text-xs px-2 py-1 rounded ${
+                    complaint.status === 'pending' ? 'bg-orange-100 text-orange-800' :
+                    complaint.status === 'investigating' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-green-100 text-green-800'
+                  }`}>
+                    {complaint.status}
+                  </span>
+                </div>
+                <p className="text-slate-900 text-sm font-medium">{complaint.studentId?.name || 'Unknown Student'}</p>
+                {complaint.driverName && <p className="text-slate-600 text-xs mt-1">Driver: {complaint.driverName}</p>}
+                {complaint.busNumber && <p className="text-slate-600 text-xs mt-1">Bus: {complaint.busNumber}</p>}
+                {complaint.route && <p className="text-slate-600 text-xs mt-1">Route: {complaint.route}</p>}
+                <p className="text-slate-500 text-xs mt-2 line-clamp-2">{complaint.description}</p>
+                <p className="text-slate-400 text-xs mt-2">
+                  {new Date(complaint.submittedAt).toLocaleString()}
+                </p>
+                {complaint.status === 'pending' && (
+                  <button 
+                    onClick={() => handleComplaintResolve(complaint._id)}
+                    className="w-full mt-3 px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm"
+                  >
+                    Mark as Resolved
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bus Utilization */}
@@ -321,6 +538,44 @@ export function DashboardHome() {
               <Bar dataKey="delayed" fill="#f97316" name="Delayed %" />
             </BarChart>
           </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* ML Control Center */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h3 className="text-slate-900">AI/ML Control Center</h3>
+            <p className="text-sm text-slate-600 mt-1">
+              Runs maintenance prediction, smart stop clustering, and route optimization using datasets folder.
+            </p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <button onClick={runMaintenance} disabled={mlBusy !== ''} className="px-3 py-2 bg-red-600 text-white rounded-lg text-sm disabled:opacity-50">
+              {mlBusy === 'maintenance' ? 'Running...' : 'Run Maintenance'}
+            </button>
+            <button onClick={runStopSuggestions} disabled={mlBusy !== ''} className="px-3 py-2 bg-cyan-600 text-white rounded-lg text-sm disabled:opacity-50">
+              {mlBusy === 'stops' ? 'Running...' : 'Suggest Main Stops'}
+            </button>
+            <button onClick={runRouteOptimization} disabled={mlBusy !== ''} className="px-3 py-2 bg-purple-600 text-white rounded-lg text-sm disabled:opacity-50">
+              {mlBusy === 'routes' ? 'Running...' : 'Optimize Route'}
+            </button>
+          </div>
+        </div>
+        {mlMessage && <p className="mt-3 text-sm text-slate-700">{mlMessage}</p>}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 text-sm">
+          <div className="p-3 bg-red-50 rounded-lg border border-red-100">
+            <p className="text-red-800">Maintenance Alerts</p>
+            <p className="text-red-900 mt-1">{mlAlerts.length}</p>
+          </div>
+          <div className="p-3 bg-cyan-50 rounded-lg border border-cyan-100">
+            <p className="text-cyan-800">Suggested Main Stops</p>
+            <p className="text-cyan-900 mt-1">{mlStops.length}</p>
+          </div>
+          <div className="p-3 bg-purple-50 rounded-lg border border-purple-100">
+            <p className="text-purple-800">Optimized ETA (min)</p>
+            <p className="text-purple-900 mt-1">{mlOptimization?.estimatedTotalMinutes || '-'}</p>
+          </div>
         </div>
       </div>
 

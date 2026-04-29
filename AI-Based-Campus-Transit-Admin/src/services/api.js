@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000';
+const API_BASE = 'http://127.0.0.1:5000';
 
 const authHeaders = () => {
   const token = localStorage.getItem('adminToken');
@@ -56,6 +56,19 @@ export const driverApi = {
       method: 'POST',
       headers: authHeaders(),
     }).then(handle),
+  attendanceStats: {
+    monthly: () => fetch(`${API_BASE}/api/driver-attendance/stats/monthly`, { headers: authHeaders() }).then(handle),
+    levels: () => fetch(`${API_BASE}/api/driver-attendance/stats/levels`, { headers: authHeaders() }).then(handle),
+  },
+};
+
+// Driver Attendance
+export const driverAttendanceApi = {
+  getAll: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/driver-attendance/all?${qs}` : `${API_BASE}/api/driver-attendance/all`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
 };
 
 // Buses
@@ -97,6 +110,11 @@ export const routeApi = {
       headers: authHeaders(),
       body: JSON.stringify(body),
     }).then(handle),
+  deleteAssignment: (routeId, assignmentId) =>
+    fetch(`${API_BASE}/api/routes/${routeId}/assignments/${assignmentId}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    }).then(handle),
 };
 
 // Students
@@ -119,6 +137,30 @@ export const studentApi = {
       method: 'DELETE',
       headers: authHeaders(),
     }).then(handle),
+};
+
+// QR Logs
+export const qrLogApi = {
+  list: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return fetch(`${API_BASE}/api/qr-logs?${queryString}`, { headers: authHeaders() }).then(handle);
+  },
+  get: (id) => fetch(`${API_BASE}/api/qr-logs/${id}`, { headers: authHeaders() }).then(handle),
+  delete: (id) =>
+    fetch(`${API_BASE}/api/qr-logs/${id}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    }).then(handle),
+};
+
+// Analytics
+export const analyticsApi = {
+  overview: () => fetch(`${API_BASE}/api/analytics/overview`, { headers: authHeaders() }).then(handle),
+  ridershipTrends: () => fetch(`${API_BASE}/api/analytics/ridership-trends`, { headers: authHeaders() }).then(handle),
+  busEfficiency: () => fetch(`${API_BASE}/api/analytics/bus-efficiency`, { headers: authHeaders() }).then(handle),
+  complaintCategories: () => fetch(`${API_BASE}/api/analytics/complaint-categories`, { headers: authHeaders() }).then(handle),
+  revenueSummary: () => fetch(`${API_BASE}/api/analytics/revenue-summary`, { headers: authHeaders() }).then(handle),
+  routeUsage: () => fetch(`${API_BASE}/api/analytics/route-usage`, { headers: authHeaders() }).then(handle),
 };
 
 // SOS Alerts
@@ -244,6 +286,53 @@ export const adminApi = {
       method: 'DELETE',
       headers: authHeaders(),
     }).then(handle),
+};
+
+// Absence Management
+export const absenceApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/absences?${qs}` : `${API_BASE}/api/absences`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
+  mark: (body) =>
+    fetch(`${API_BASE}/api/absences`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+  adminList: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/absences/admin?${qs}` : `${API_BASE}/api/absences/admin`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
+};
+
+// Advanced AI/ML Workflows
+export const aiMlApi = {
+  runMaintenanceAnalysis: (body = {}) =>
+    fetch(`${API_BASE}/api/ai/ml/maintenance/analyze`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+  suggestStops: (body = {}) =>
+    fetch(`${API_BASE}/api/ai/ml/stops/suggest`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+  optimizeRoute: (body) =>
+    fetch(`${API_BASE}/api/ai/ml/routes/optimize`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }).then(handle),
+  listRuns: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/ai/ml/runs?${qs}` : `${API_BASE}/api/ai/ml/runs`;
+    return fetch(url, { headers: authHeaders() }).then(handle);
+  },
 };
 
 export { API_BASE };

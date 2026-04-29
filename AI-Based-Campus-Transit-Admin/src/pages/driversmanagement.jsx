@@ -4,14 +4,6 @@ import Modal, { FormField } from '../components/Modal';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { driverApi } from '../services/api';
 
-const attendanceData = [
-  { month: 'Jul', attendance: 92 },
-  { month: 'Aug', attendance: 88 },
-  { month: 'Sep', attendance: 95 },
-  { month: 'Oct', attendance: 90 },
-  { month: 'Nov', attendance: 94 },
-];
-
 const emptyForm = {
   code: '',
   name: '',
@@ -34,6 +26,8 @@ export function DriversManagement() {
   const [credentials, setCredentials] = useState(null);
   const [showCredentials, setShowCredentials] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [attendanceData, setAttendanceData] = useState([]);
+  const [attendanceLevels, setAttendanceLevels] = useState({ excellent: 0, good: 0, belowAvg: 0, total: 0 });
 
   const loadDrivers = async () => {
     try {
@@ -47,8 +41,22 @@ export function DriversManagement() {
     }
   };
 
+  const loadAttendanceStats = async () => {
+    try {
+      const [monthly, levels] = await Promise.all([
+        driverApi.attendanceStats.monthly(),
+        driverApi.attendanceStats.levels(),
+      ]);
+      setAttendanceData(Array.isArray(monthly) ? monthly : []);
+      setAttendanceLevels(levels);
+    } catch (err) {
+      console.error('Failed to load attendance stats:', err);
+    }
+  };
+
   useEffect(() => {
     loadDrivers();
+    loadAttendanceStats();
   }, []);
 
   const onChange = (e) => {
@@ -232,9 +240,9 @@ export function DriversManagement() {
           </ResponsiveContainer>
 
           <div className="mt-6 space-y-3">
-            <AttendanceLevel label="Excellent (>90%)" count="32 drivers" bgColor="bg-green-50" textColor="text-green-900" />
-            <AttendanceLevel label="Good (80-90%)" count="12 drivers" bgColor="bg-yellow-50" textColor="text-yellow-900" />
-            <AttendanceLevel label="Below Avg (<80%)" count="4 drivers" bgColor="bg-red-50" textColor="text-red-900" />
+            <AttendanceLevel label="Excellent (>90%)" count={`${attendanceLevels.excellent} drivers`} bgColor="bg-green-50" textColor="text-green-900" />
+            <AttendanceLevel label="Good (80-90%)" count={`${attendanceLevels.good} drivers`} bgColor="bg-yellow-50" textColor="text-yellow-900" />
+            <AttendanceLevel label="Below Avg (<80%)" count={`${attendanceLevels.belowAvg} drivers`} bgColor="bg-red-50" textColor="text-red-900" />
           </div>
         </div>
       </div>

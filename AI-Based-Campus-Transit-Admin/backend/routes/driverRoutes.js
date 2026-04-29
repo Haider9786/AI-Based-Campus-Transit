@@ -50,6 +50,16 @@ router.post('/', auth, async (req, res) => {
       passwordHash,
     });
 
+    // Real-time: notify all clients about new driver
+    const io = req.app.get('io');
+    if (io) {
+      const driverData = driver.toObject();
+      delete driverData.passwordHash;
+      io.emit('driver:created', driverData);
+      io.to('admins').emit('dashboard:update', { type: 'driver', action: 'created', data: driverData });
+      io.to('drivers').emit('driver:created', driverData);
+    }
+
     // Return driver data WITH the generated password (only shown once at creation)
     res.status(201).json({
       driver: {
@@ -87,6 +97,16 @@ router.put('/:id', auth, async (req, res) => {
     
     const driver = await Driver.findByIdAndUpdate(req.params.id, updateData, { new: true }).select('-passwordHash');
     if (!driver) return res.status(404).json({ message: 'Driver not found' });
+
+    // Real-time: notify all clients about updated driver
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('driver:updated', driver);
+      io.to('admins').emit('dashboard:update', { type: 'driver', action: 'updated', data: driver });
+      io.to(`driver:${driver._id}`).emit('driver:profile', driver);
+      io.to('drivers').emit('driver:updated', driver);
+    }
+
     res.json(driver);
   } catch (err) {
     console.error('Update driver error:', err.message);
@@ -127,6 +147,16 @@ router.delete('/:id', auth, async (req, res) => {
   try {
     const driver = await Driver.findByIdAndDelete(req.params.id);
     if (!driver) return res.status(404).json({ message: 'Driver not found' });
+
+    // Real-time: notify all clients about deleted driver
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('driver:deleted', { _id: driver._id });
+      io.to('admins').emit('dashboard:update', { type: 'driver', action: 'deleted', data: { _id: driver._id } });
+      io.to(`driver:${driver._id}`).emit('driver:removed');
+      io.to('drivers').emit('driver:deleted', { _id: driver._id });
+    }
+
     res.json({ message: 'Driver deleted' });
   } catch (err) {
     console.error('Delete driver error:', err.message);

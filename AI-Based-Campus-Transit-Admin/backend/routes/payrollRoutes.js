@@ -71,28 +71,53 @@ router.get('/summary', auth, async (req, res) => {
     const month = Number(req.query.month) || now.getUTCMonth() + 1;
     const year = Number(req.query.year) || now.getUTCFullYear();
 
+    // Always fetch all drivers for name lookup
+    const allDrivers = await Driver.find().sort({ createdAt: -1 });
+    const driverMap = new Map(allDrivers.map(d => [String(d._id), d]));
+
     const run = await PayrollRun.findOne({ month, year }).sort({ createdAt: -1 });
     if (run) {
-      const payouts = await DriverPayout.find({ payrollRunId: run._id })
-        .populate('driverId', 'code name phone baseSalary')
-        .sort({ createdAt: -1 });
+      const rawPayouts = await DriverPayout.find({ payrollRunId: run._id }).sort({ createdAt: -1 });
+      const payouts = rawPayouts.map(p => {
+        const drv = driverMap.get(String(p.driverId));
+        const base = Number(drv?.baseSalary) || 40000;
+        return {
+          driverId: {
+            _id: p.driverId,
+            code: drv?.code || '',
+            name: drv?.name || 'Unknown',
+            phone: drv?.phone || '',
+            baseSalary: drv?.baseSalary || base,
+          },
+          daysPresent: p.daysPresent ?? 0,
+          ta: p.ta ?? Math.round(base * 0.05),
+          da: p.da ?? 0,
+          gross: p.gross ?? (base + Math.round(base * 0.05)),
+          status: p.status || 'pending',
+          payslipUrl: p.payslipUrl || '',
+        };
+      });
       return res.json({ month, year, run, payouts, mode: 'existing' });
     }
 
     const { start, end } = getMonthWindow(month, year);
     const daysPresentMap = await computeDaysPresentByDriver(start, end);
 
-    const drivers = await Driver.find().sort({ createdAt: -1 });
-
-    const payouts = drivers.map((d) => {
+    const payouts = allDrivers.map((d) => {
       const daysPresent = daysPresentMap.get(String(d._id)) || 0;
-      const base = Number(d.baseSalary) || 0;
-      const ta = Math.round(base * 0.08);
-      const da = Math.round(base * 0.06);
+      const base = Number(d.baseSalary) || 40000;
+      const ta = Math.round(base * 0.05);
+      const da = Math.round(base * 0.00);
       const gross = base + ta + da;
 
       return {
-        driverId: d,
+        driverId: {
+          _id: d._id,
+          code: d.code,
+          name: d.name,
+          phone: d.phone,
+          baseSalary: d.baseSalary,
+        },
         daysPresent,
         ta,
         da,
@@ -135,9 +160,9 @@ router.post('/process', auth, async (req, res) => {
 
     const docs = drivers.map((d) => {
       const daysPresent = daysPresentMap.get(String(d._id)) || 0;
-      const base = Number(d.baseSalary) || 0;
-      const ta = Math.round(base * 0.08);
-      const da = Math.round(base * 0.06);
+      const base = Number(d.baseSalary) || 40000;
+      const ta = Math.round(base * 0.05);
+      const da = Math.round(base * 0.00);
       const gross = base + ta + da;
 
       return {

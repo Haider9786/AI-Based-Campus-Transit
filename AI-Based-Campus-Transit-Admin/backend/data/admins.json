@@ -1,0 +1,12 @@
+[
+  {
+    "_id": "adm001",
+    "email": "admin@campus.com",
+    "name": "System Administrator",
+    "passwordHash": "$2b$10$9ETSb5Z6mhHfk57RW35c/u1UwGVj95uPqWdxCR7735qbQ7NFY4iFe",
+    "role": "super_admin",
+    "status": "active",
+    "createdAt": "2026-04-17T07:44:29.821Z",
+    "updatedAt": "2026-04-17T07:44:29.821Z"
+  }
+]

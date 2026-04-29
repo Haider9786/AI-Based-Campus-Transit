@@ -28,6 +28,7 @@ const SOSAction = require('../models/SOSAction');
 const ComplaintUpdate = require('../models/ComplaintUpdate');
 const MaintenanceAction = require('../models/MaintenanceAction');
 const AuditLog = require('../models/AuditLog');
+const StudentAbsence = require('../models/StudentAbsence');
 
 const initializeDatabase = async () => {
   try {

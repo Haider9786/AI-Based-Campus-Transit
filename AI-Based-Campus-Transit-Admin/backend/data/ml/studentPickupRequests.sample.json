@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-04-19T00:00:00.000Z",
+  "requests": [
+    { "studentCode": "STU-MOCK-0001", "lat": 31.5212, "lng": 74.3541, "preferredTimeWindow": "07:00-07:30" },
+    { "studentCode": "STU-MOCK-0002", "lat": 31.5291, "lng": 74.3628, "preferredTimeWindow": "07:00-07:30" },
+    { "studentCode": "STU-MOCK-0003", "lat": 31.5143, "lng": 74.3469, "preferredTimeWindow": "13:30-14:00" },
+    { "studentCode": "STU-MOCK-0004", "lat": 31.5368, "lng": 74.3725, "preferredTimeWindow": "13:30-14:00" },
+    { "studentCode": "STU-MOCK-0005", "lat": 31.5274, "lng": 74.3392, "preferredTimeWindow": "07:00-07:30" },
+    { "studentCode": "STU-MOCK-0006", "lat": 31.5098, "lng": 74.3676, "preferredTimeWindow": "13:30-14:00" }
+  ]
+}

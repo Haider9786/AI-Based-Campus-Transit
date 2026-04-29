@@ -12,7 +12,7 @@ const driverSchema = new mongoose.Schema(
     shift: { type: String, enum: ['morning', 'evening'], default: 'morning' },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
     hireDate: Date,
-    baseSalary: Number,
+    baseSalary: { type: Number, default: 40000 },
     passwordHash: String, // For mobile app authentication
     assignedBusId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bus' },
   },

@@ -1,0 +1,26 @@
+[
+  {
+    "_id": "asg001",
+    "driverId": "drv001",
+    "busId": "bus001",
+    "routeId": "route001",
+    "shift": "morning",
+    "effectiveFrom": "2026-04-17T07:44:29.822Z",
+    "isPrimary": true,
+    "isActive": true,
+    "createdAt": "2026-04-17T07:44:29.822Z",
+    "updatedAt": "2026-04-17T07:44:29.822Z"
+  },
+  {
+    "_id": "asg002",
+    "driverId": "drv002",
+    "busId": "bus002",
+    "routeId": "route002",
+    "shift": "evening",
+    "effectiveFrom": "2026-04-17T07:44:29.824Z",
+    "isPrimary": true,
+    "isActive": true,
+    "createdAt": "2026-04-17T07:44:29.824Z",
+    "updatedAt": "2026-04-17T07:44:29.824Z"
+  }
+]

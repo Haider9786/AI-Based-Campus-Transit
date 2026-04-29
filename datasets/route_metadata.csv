@@ -1,0 +1,4 @@
+route_id,route_name,total_distance_km,estimated_duration_min,bus_id,capacity,departure_time,return_time,status
+R01,Mulhal Muglan ↔ UOC,42,75,BUS-01,45,07:00,15:30,Active
+R02,UOC ↔ Balkasar,35,60,BUS-02,45,07:15,15:45,Active
+R03,Dhudial ↔ UOC,25,50,BUS-03,45,07:10,15:35,Active

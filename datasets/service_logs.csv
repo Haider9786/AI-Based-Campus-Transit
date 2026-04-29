@@ -1,0 +1,45 @@
+log_id,bus_id,plate_no,route_id,bus_model,service_date,odometer_at_service,issue_type,severity,description,mechanic,cost_pkr,downtime_days,next_service_km,next_service_date,status
+SVC-0001,BUS-01,CW-1234,R01,Hino Bus 2018,2024-01-18,48959,Emergency Breakdown - Engine,Critical,Emergency Breakdown - Engine performed at 48959 km reading.,Ustad Pervez,18599,3,53959,2024-02-27,Completed
+SVC-0002,BUS-01,CW-1234,R01,Hino Bus 2018,2024-01-30,49418,Headlight Replacement,Minor,Headlight Replacement performed at 49418 km reading.,Ustad Pervez,339,1,52418,2024-03-13,Completed
+SVC-0003,BUS-01,CW-1234,R01,Hino Bus 2018,2024-02-17,50140,Air Filter Replacement,Routine,Air Filter Replacement performed at 50140 km reading.,Ustad Ghulam,1811,0,53140,2024-03-13,Completed
+SVC-0004,BUS-01,CW-1234,R01,Hino Bus 2018,2024-03-03,50636,Transmission Fluid Change,Moderate,Transmission Fluid Change performed at 50636 km reading.,Ustad Saleem,5425,1,53636,2024-04-15,Completed
+SVC-0005,BUS-01,CW-1234,R01,Hino Bus 2018,2024-03-09,51168,Spark Plug Replacement,Routine,Spark Plug Replacement performed at 51168 km reading.,Ustad Pervez,1825,0,54168,2024-04-12,Completed
+SVC-0006,BUS-01,CW-1234,R01,Hino Bus 2018,2024-03-22,51803,Battery Check & Replacement,Moderate,Battery Check & Replacement performed at 51803 km reading.,Ustad Arshad,7359,1,53803,2024-04-17,Completed
+SVC-0007,BUS-01,CW-1234,R01,Hino Bus 2018,2024-03-30,52462,Exhaust System Check,Minor,Exhaust System Check performed at 52462 km reading.,Ustad Arshad,962,1,55462,2024-04-23,Completed
+SVC-0008,BUS-01,CW-1234,R01,Hino Bus 2018,2024-04-09,52950,Engine Overheating,Critical,Engine Overheating performed at 52950 km reading.,Ustad Arshad,14316,3,57950,2024-05-23,Completed
+SVC-0009,BUS-01,CW-1234,R01,Hino Bus 2018,2024-04-15,53611,Coolant Top-up,Routine,Coolant Top-up performed at 53611 km reading.,Ustad Arshad,1145,0,55611,2024-05-16,Completed
+SVC-0010,BUS-01,CW-1234,R01,Hino Bus 2018,2024-04-27,53953,Tyre Rotation,Routine,Tyre Rotation performed at 53953 km reading.,Ustad Ghulam,1277,0,56953,2024-05-23,Completed
+SVC-0011,BUS-01,CW-1234,R01,Hino Bus 2018,2024-05-08,54828,Exhaust System Check,Minor,Exhaust System Check performed at 54828 km reading.,Ustad Arshad,811,1,57828,2024-06-18,Completed
+SVC-0012,BUS-01,CW-1234,R01,Hino Bus 2018,2024-05-26,55374,Headlight Replacement,Minor,Headlight Replacement performed at 55374 km reading.,Ustad Ghulam,553,1,58374,2024-06-16,Completed
+SVC-0013,BUS-01,CW-1234,R01,Hino Bus 2018,2024-06-06,56158,Radiator Flush,Moderate,Radiator Flush performed at 56158 km reading.,Ustad Pervez,7260,1,59158,2024-07-06,Completed
+SVC-0014,BUS-01,CW-1234,R01,Hino Bus 2018,2024-06-16,56997,Emergency Breakdown - Engine,Critical,Emergency Breakdown - Engine performed at 56997 km reading.,Ustad Ghulam,21845,1,58997,2024-07-08,Completed
+SVC-0015,BUS-01,CW-1234,R01,Hino Bus 2018,2024-06-23,57754,Transmission Fluid Change,Moderate,Transmission Fluid Change performed at 57754 km reading.,Ustad Arshad,6624,1,60754,2024-07-28,Completed
+SVC-0016,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-01-13,32301,AC Compressor Service,Moderate,AC Compressor Service performed at 32301 km reading.,Ustad Saleem,4171,1,37301,2024-02-13,Completed
+SVC-0017,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-01-24,33062,Spark Plug Replacement,Routine,Spark Plug Replacement performed at 33062 km reading.,Ustad Saleem,1447,0,35062,2024-02-14,Completed
+SVC-0018,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-02-06,33604,Clutch Adjustment,Moderate,Clutch Adjustment performed at 33604 km reading.,Ustad Ghulam,6754,1,36604,2024-03-16,Completed
+SVC-0019,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-02-17,34125,Coolant Top-up,Routine,Coolant Top-up performed at 34125 km reading.,Ustad Saleem,2315,0,39125,2024-03-10,Completed
+SVC-0020,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-03-02,34430,Wiper Blade Replacement,Minor,Wiper Blade Replacement performed at 34430 km reading.,Ustad Ghulam,886,1,36430,2024-04-07,Completed
+SVC-0021,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-03-07,35250,Spark Plug Replacement,Routine,Spark Plug Replacement performed at 35250 km reading.,Ustad Ghulam,2289,0,38250,2024-04-11,Completed
+SVC-0022,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-03-20,36070,Scheduled Major Service,Routine,Scheduled Major Service performed at 36070 km reading.,Ustad Saleem,1568,0,38070,2024-04-12,Completed
+SVC-0023,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-04-01,36471,Wiper Blade Replacement,Minor,Wiper Blade Replacement performed at 36471 km reading.,Ustad Arshad,970,1,39471,2024-04-30,Completed
+SVC-0024,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-04-14,36944,Transmission Fluid Change,Moderate,Transmission Fluid Change performed at 36944 km reading.,Ustad Pervez,6250,1,41944,2024-05-23,Completed
+SVC-0025,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-04-30,37534,Oil Change,Routine,Oil Change performed at 37534 km reading.,Ustad Pervez,1238,0,39534,2024-05-25,Completed
+SVC-0026,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-05-12,38202,Oil Change,Routine,Oil Change performed at 38202 km reading.,Ustad Ghulam,2337,0,41202,2024-06-02,Completed
+SVC-0027,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-05-20,38718,Fuel Filter Replacement,Routine,Fuel Filter Replacement performed at 38718 km reading.,Ustad Pervez,1261,0,40718,2024-06-26,Completed
+SVC-0028,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-06-05,39245,Clutch Adjustment,Moderate,Clutch Adjustment performed at 39245 km reading.,Ustad Ghulam,4250,1,42245,2024-07-16,Completed
+SVC-0029,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-06-22,39821,Exhaust System Check,Minor,Exhaust System Check performed at 39821 km reading.,Ustad Arshad,454,1,42821,2024-07-13,Completed
+SVC-0030,BUS-02,CW-5678,R02,Toyota Coaster 2019,2024-06-29,40450,Steering Fluid Top-up,Routine,Steering Fluid Top-up performed at 40450 km reading.,Ustad Pervez,1575,0,45450,2024-08-11,Completed
+SVC-0031,BUS-03,CW-9012,R03,Hino Bus 2020,2024-01-08,20311,Steering Fluid Top-up,Routine,Steering Fluid Top-up performed at 20311 km reading.,Ustad Ghulam,1392,0,23311,2024-02-06,Completed
+SVC-0032,BUS-03,CW-9012,R03,Hino Bus 2020,2024-01-14,20958,Exhaust System Check,Minor,Exhaust System Check performed at 20958 km reading.,Ustad Ghulam,615,1,25958,2024-02-04,Completed
+SVC-0033,BUS-03,CW-9012,R03,Hino Bus 2020,2024-01-25,21261,Coolant Top-up,Routine,Coolant Top-up performed at 21261 km reading.,Ustad Pervez,1095,0,23261,2024-02-25,Completed
+SVC-0034,BUS-03,CW-9012,R03,Hino Bus 2020,2024-02-08,21917,Wiper Blade Replacement,Minor,Wiper Blade Replacement performed at 21917 km reading.,Ustad Saleem,394,1,23917,2024-03-10,Completed
+SVC-0035,BUS-03,CW-9012,R03,Hino Bus 2020,2024-02-18,22261,Scheduled Major Service,Routine,Scheduled Major Service performed at 22261 km reading.,Ustad Pervez,1672,0,27261,2024-03-31,Completed
+SVC-0036,BUS-03,CW-9012,R03,Hino Bus 2020,2024-03-06,22636,Spark Plug Replacement,Routine,Spark Plug Replacement performed at 22636 km reading.,Ustad Saleem,1115,0,24636,2024-04-15,Completed
+SVC-0037,BUS-03,CW-9012,R03,Hino Bus 2020,2024-03-19,23312,Spark Plug Replacement,Routine,Spark Plug Replacement performed at 23312 km reading.,Ustad Pervez,1909,0,26312,2024-04-26,Completed
+SVC-0038,BUS-03,CW-9012,R03,Hino Bus 2020,2024-04-05,23907,Tyre Rotation,Routine,Tyre Rotation performed at 23907 km reading.,Ustad Pervez,1458,0,28907,2024-05-17,Completed
+SVC-0039,BUS-03,CW-9012,R03,Hino Bus 2020,2024-04-13,24350,Battery Check & Replacement,Moderate,Battery Check & Replacement performed at 24350 km reading.,Ustad Saleem,2735,1,27350,2024-05-25,Completed
+SVC-0040,BUS-03,CW-9012,R03,Hino Bus 2020,2024-05-01,24691,Brake Pad Replacement,Moderate,Brake Pad Replacement performed at 24691 km reading.,Ustad Pervez,6733,1,29691,2024-05-29,Completed
+SVC-0041,BUS-03,CW-9012,R03,Hino Bus 2020,2024-05-17,25159,Steering Fluid Top-up,Routine,Steering Fluid Top-up performed at 25159 km reading.,Ustad Ghulam,1104,0,30159,2024-06-10,Completed
+SVC-0042,BUS-03,CW-9012,R03,Hino Bus 2020,2024-05-24,25616,Suspension Check,Moderate,Suspension Check performed at 25616 km reading.,Ustad Ghulam,7541,1,30616,2024-06-13,Completed
+SVC-0043,BUS-03,CW-9012,R03,Hino Bus 2020,2024-06-06,26340,Exhaust System Check,Minor,Exhaust System Check performed at 26340 km reading.,Ustad Pervez,449,1,31340,2024-07-04,Completed
+SVC-0044,BUS-03,CW-9012,R03,Hino Bus 2020,2024-06-20,26762,Emergency Breakdown - Engine,Critical,Emergency Breakdown - Engine performed at 26762 km reading.,Ustad Ghulam,13494,3,31762,2024-07-22,Completed

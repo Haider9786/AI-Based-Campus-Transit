@@ -16,7 +16,8 @@ import {
   AlertTriangle,
   BarChart3,
   Settings as SettingsIcon,
-  LogOut
+  LogOut,
+  Cpu
 } from "lucide-react";
 
 function Sidebar({ activeScreen, setActiveScreen, isOpen }) {
@@ -54,6 +55,7 @@ function Sidebar({ activeScreen, setActiveScreen, isOpen }) {
     { id: "attendance", label: "Attendance", icon: Clock },
     { id: "sos", label: "SOS Alerts", icon: AlertTriangle, badge: true },
     { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "ml-center", label: "ML Control", icon: Cpu },
     { id: "settings", label: "Settings", icon: SettingsIcon },
   ];
 

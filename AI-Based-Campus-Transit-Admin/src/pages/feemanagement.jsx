@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, Filter, Download, CheckCircle, XCircle, Eye, FileText } from 'lucide-react';
 import { feePaymentApi } from '../services/api';
+import { socketService } from '../services/socket';
 
 export function FeeManagement() {
   const [loading, setLoading] = useState(true);
@@ -22,8 +23,44 @@ export function FeeManagement() {
     }
   };
 
+  // Initial data load
   useEffect(() => {
     load();
+  }, []);
+
+  // Real-time socket subscriptions
+  useEffect(() => {
+    // Listen for new fee payments from mobile app
+    socketService.on('payment:submitted', (data) => {
+      console.log('Payment submitted received:', data);
+      // Reload the payments list to show the new payment
+      load();
+    });
+
+    // Listen for fee updates
+    socketService.on('fee:updated', (data) => {
+      console.log('Fee payment update received:', data);
+      setPayments((prev) => {
+        const exists = prev.find((p) => p._id === data._id);
+        if (exists) {
+          return prev.map((p) => (p._id === data._id ? { ...p, ...data } : p));
+        }
+        return [data, ...prev];
+      });
+    });
+
+    // Listen for dashboard updates related to fees
+    socketService.onDashboardUpdate((data) => {
+      if (data.type === 'fee') {
+        load();
+      }
+    });
+
+    return () => {
+      socketService.off('payment:submitted');
+      socketService.off('fee:updated');
+      socketService.off('dashboard:update');
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -45,7 +82,7 @@ export function FeeManagement() {
   const rejectedCount = payments.filter((p) => p.status === 'rejected').length;
   const totalAmount = payments
     .filter((p) => p.status === 'verified')
-    .reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
+    .reduce((sum, p) => sum + (Number(p.amountPaid) || Number(p.amount) || 0), 0);
 
   const updatePaymentStatus = async (payment, status) => {
     const id = payment?._id || payment?.id;
@@ -251,19 +288,33 @@ function PaymentRow({ payment, onApprove, onReject, saving }) {
           <p className="text-slate-600 text-sm">{payment.studentId?.code || ''}</p>
         </div>
       </td>
-      <td className="py-3 px-4 text-slate-900">{typeof payment.amountPaid === 'number' ? `PKR ${payment.amountPaid}` : (payment.amountPaid ? `PKR ${payment.amountPaid}` : '-')}</td>
+      <td className="py-3 px-4 text-slate-900">{typeof payment.amountPaid === 'number' ? `PKR ${payment.amountPaid.toLocaleString()}` : (payment.amount ? `PKR ${Number(payment.amount).toLocaleString()}` : '-')}</td>
       <td className="py-3 px-4 text-slate-900">{payment.feePlanId?.name || '-'}</td>
       <td className="py-3 px-4 text-slate-900">{payment.submittedAt ? new Date(payment.submittedAt).toLocaleDateString() : '-'}</td>
       <td className="py-3 px-4">
-        {payment.receiptUrl ? (
-          <button
-            type="button"
-            onClick={() => window.open(payment.receiptUrl, '_blank')}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
-          >
-            <Eye className="w-4 h-4" />
-            <span className="text-sm">View</span>
-          </button>
+        {payment.receiptImage ? (
+          <div className="flex items-center space-x-2">
+            <div className="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                 onClick={() => {
+                   // Open receipt in new modal
+                   const modal = document.createElement('div');
+                   modal.innerHTML = `
+                     <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 9999; display: flex; align-items: center; justify-content: center;">
+                       <div style="background: white; padding: 20px; border-radius: 8px; max-width: 90%; max-height: 90%; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                         <img src="data:image/jpeg;base64,${payment.receiptImage}" style="max-width: 100%; border-radius: 4px;" />
+                         <button onclick="this.parentElement.parentElement.remove()" style="margin-top: 15px; padding: 8px 16px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+                       </div>
+                     </div>
+                   `;
+                   document.body.appendChild(modal);
+                 }}
+            >
+              <Eye className="w-6 h-6 text-slate-600" />
+            </div>
+            <div className="flex-1 text-center">
+              <p className="text-xs text-slate-600">Click to view</p>
+            </div>
+          </div>
         ) : (
           <span className="text-slate-500 text-sm">No receipt</span>
         )}

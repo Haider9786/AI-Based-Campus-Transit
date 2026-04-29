@@ -1,0 +1,79 @@
+[
+  {
+    "_id": "stop001",
+    "name": "Engineering Block",
+    "location": {
+      "lat": 31.5204,
+      "lng": 74.3587
+    },
+    "routeId": "route001",
+    "createdAt": "2026-04-17T07:44:29.673Z",
+    "updatedAt": "2026-04-17T07:44:29.673Z"
+  },
+  {
+    "_id": "stop002",
+    "name": "Central Library",
+    "location": {
+      "lat": 31.521,
+      "lng": 74.359
+    },
+    "routeId": "route001",
+    "createdAt": "2026-04-17T07:44:29.674Z",
+    "updatedAt": "2026-04-17T07:44:29.674Z"
+  },
+  {
+    "_id": "stop003",
+    "name": "Boys Hostel",
+    "location": {
+      "lat": 31.5195,
+      "lng": 74.358
+    },
+    "routeId": "route001",
+    "createdAt": "2026-04-17T07:44:29.675Z",
+    "updatedAt": "2026-04-17T07:44:29.675Z"
+  },
+  {
+    "_id": "stop004",
+    "name": "Main Gate",
+    "location": {
+      "lat": 31.522,
+      "lng": 74.36
+    },
+    "routeId": "route001",
+    "createdAt": "2026-04-17T07:44:29.676Z",
+    "updatedAt": "2026-04-17T07:44:29.676Z"
+  },
+  {
+    "_id": "stop005",
+    "name": "City Campus",
+    "location": {
+      "lat": 31.51,
+      "lng": 74.34
+    },
+    "routeId": "route002",
+    "createdAt": "2026-04-17T07:44:29.676Z",
+    "updatedAt": "2026-04-17T07:44:29.676Z"
+  },
+  {
+    "_id": "stop006",
+    "name": "Student Center",
+    "location": {
+      "lat": 31.5215,
+      "lng": 74.3595
+    },
+    "routeId": "route002",
+    "createdAt": "2026-04-17T07:44:29.677Z",
+    "updatedAt": "2026-04-17T07:44:29.677Z"
+  },
+  {
+    "_id": "stop007",
+    "name": "Sports Complex",
+    "location": {
+      "lat": 31.518,
+      "lng": 74.357
+    },
+    "routeId": "route002",
+    "createdAt": "2026-04-17T07:44:29.678Z",
+    "updatedAt": "2026-04-17T07:44:29.678Z"
+  }
+]

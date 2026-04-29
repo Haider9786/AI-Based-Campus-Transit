@@ -1,0 +1,30 @@
+[
+  {
+    "_id": "drv001",
+    "code": "DRV-001",
+    "name": "Ali Hassan",
+    "email": "driver1@campus.com",
+    "phone": "+923009876543",
+    "licenseNo": "LIC-2024-001",
+    "assignedBusId": "bus001",
+    "shift": "morning",
+    "status": "active",
+    "passwordHash": "$2b$10$3cN5yraMNeooMMRfHKSRE.3XV1hF2FcUw0E6dI.l0tuLzWcXjNiBq",
+    "createdAt": "2026-04-17T07:44:29.663Z",
+    "updatedAt": "2026-04-17T07:44:29.663Z"
+  },
+  {
+    "_id": "drv002",
+    "code": "DRV-002",
+    "name": "Kamran Shah",
+    "email": "driver2@campus.com",
+    "phone": "+923009876544",
+    "licenseNo": "LIC-2024-002",
+    "assignedBusId": "bus002",
+    "shift": "evening",
+    "status": "active",
+    "passwordHash": "$2b$10$pTwoEphlPsf33u0iXn7vreVKmfU2WKuT0p/osLRZY6CO2VGLQ77ey",
+    "createdAt": "2026-04-17T07:44:29.664Z",
+    "updatedAt": "2026-04-17T07:44:29.664Z"
+  }
+]

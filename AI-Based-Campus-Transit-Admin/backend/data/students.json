@@ -1,0 +1,53 @@
+[
+  {
+    "_id": "stu001",
+    "code": "STU-001",
+    "name": "Ahmed Khan",
+    "email": "student1@campus.com",
+    "phone": "+923001234567",
+    "department": "Computer Science",
+    "rollNo": "2024-CS-001",
+    "defaultRouteId": "route001",
+    "pickupStop": "stop001",
+    "dropoffStop": "stop002",
+    "feeStatus": "paid",
+    "status": "active",
+    "passwordHash": "$2b$10$vS2BIxloSi4YTviezA6vw.4gft8fcbdNZVf8UFyslGleXLun.dXNa",
+    "createdAt": "2026-04-17T07:44:29.381Z",
+    "updatedAt": "2026-04-17T07:44:29.383Z"
+  },
+  {
+    "_id": "stu002",
+    "code": "STU-002",
+    "name": "Fatima Ali",
+    "email": "student2@campus.com",
+    "phone": "+923001234568",
+    "department": "Electrical Engineering",
+    "rollNo": "2024-EE-002",
+    "defaultRouteId": "route001",
+    "pickupStop": "stop003",
+    "dropoffStop": "stop004",
+    "feeStatus": "pending",
+    "status": "active",
+    "passwordHash": "$2b$10$uwXMaB/IETty5SzguFw5o.X3mRFvVD/CfWe1MCbv/aO1ymSZ4mkB.",
+    "createdAt": "2026-04-17T07:44:29.386Z",
+    "updatedAt": "2026-04-17T07:44:29.386Z"
+  },
+  {
+    "_id": "stu003",
+    "code": "STU-003",
+    "name": "Muhammad Ali",
+    "email": "student3@campus.com",
+    "phone": "+923001234569",
+    "department": "Business Administration",
+    "rollNo": "2024-BBA-003",
+    "defaultRouteId": "route002",
+    "pickupStop": "stop005",
+    "dropoffStop": "stop006",
+    "feeStatus": "paid",
+    "status": "active",
+    "passwordHash": "$2b$10$JXOzsj8Jtq3AJB.9ggyjYeIHDW6Oa4MTzI7PsEY4V1.Z4fLk7.mzO",
+    "createdAt": "2026-04-17T07:44:29.387Z",
+    "updatedAt": "2026-04-17T07:44:29.387Z"
+  }
+]

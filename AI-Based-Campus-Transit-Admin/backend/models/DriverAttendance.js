@@ -7,6 +7,8 @@ const driverAttendanceSchema = new mongoose.Schema(
     status: { type: String, enum: ['present', 'absent', 'leave'], default: 'present' },
     checkInAt: Date,
     checkOutAt: Date,
+    tripStartAt: Date,
+    tripEndAt: Date,
     via: { type: String, enum: ['gps', 'manual'], default: 'manual' },
   },
   { timestamps: true }

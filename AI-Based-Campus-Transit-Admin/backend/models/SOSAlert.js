@@ -4,7 +4,7 @@ const sosAlertSchema = new mongoose.Schema(
   {
     code: { type: String, required: true, unique: true },
     studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
-    busId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bus', required: true },
+    busId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bus' },
     location: {
       type: { type: String, enum: ['Point'], default: 'Point' },
       coordinates: { type: [Number], required: true, index: '2dsphere' },

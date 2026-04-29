@@ -15,6 +15,18 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
+// GET /api/buses/:id - get single bus
+router.get('/:id', auth, async (req, res) => {
+  try {
+    const bus = await Bus.findById(req.params.id);
+    if (!bus) return res.status(404).json({ message: 'Bus not found' });
+    res.json(bus);
+  } catch (err) {
+    console.error('Get bus error:', err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // POST /api/buses - create bus
 router.post('/', auth, async (req, res) => {
   try {
@@ -25,6 +37,14 @@ router.post('/', auth, async (req, res) => {
     if (exists) return res.status(400).json({ message: 'Bus code or number plate already exists' });
 
     const bus = await Bus.create({ code, numberPlate, model, capacity, vin, purchaseDate, status, mileageKm, lastServiceAt, nextServiceDueAt });
+
+    // Real-time: notify all clients about new bus
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('bus:created', bus);
+      io.to('admins').emit('dashboard:update', { type: 'bus', action: 'created', data: bus });
+    }
+
     res.status(201).json(bus);
   } catch (err) {
     console.error('Create bus error:', err.message);
@@ -37,6 +57,15 @@ router.put('/:id', auth, async (req, res) => {
   try {
     const bus = await Bus.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!bus) return res.status(404).json({ message: 'Bus not found' });
+
+    // Real-time: notify all clients about updated bus
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('bus:updated', bus);
+      io.to('admins').emit('dashboard:update', { type: 'bus', action: 'updated', data: bus });
+      io.to(`bus:${bus._id}`).emit('bus:status', bus);
+    }
+
     res.json(bus);
   } catch (err) {
     console.error('Update bus error:', err.message);
@@ -49,6 +78,14 @@ router.delete('/:id', auth, async (req, res) => {
   try {
     const bus = await Bus.findByIdAndDelete(req.params.id);
     if (!bus) return res.status(404).json({ message: 'Bus not found' });
+
+    // Real-time: notify all clients about deleted bus
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('bus:deleted', { _id: bus._id });
+      io.to('admins').emit('dashboard:update', { type: 'bus', action: 'deleted', data: { _id: bus._id } });
+    }
+
     res.json({ message: 'Bus deleted' });
   } catch (err) {
     console.error('Delete bus error:', err.message);
