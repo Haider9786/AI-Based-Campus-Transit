@@ -34,7 +34,7 @@ interface BusTrackerProps {
 export default function BusTrackerScreen({ routeId }: BusTrackerProps) {
   const { user } = useAuth();
   const [selectedBus, setSelectedBus] = useState<string | null>(null);
-  const { liveBuses, isConnected, buses, routes, socket } = useRealtime();
+  const { liveBuses, isConnected, buses, routes, socket, students } = useRealtime();
   const [joinedBuses, setJoinedBuses] = useState<Set<string>>(new Set());
 
   // Log user data for debugging
@@ -254,8 +254,8 @@ export default function BusTrackerScreen({ routeId }: BusTrackerProps) {
         </TouchableOpacity>
       ))}
 
-      {/* Live Map View */}
-      <BusMap height={300} routeId={user?.defaultRouteId} />
+      {/* Live Map View - Students should see active buses */}
+      <BusMap height={300} routeId={user?.defaultRouteId} students={students} />
     </ScrollView>
   );
 }

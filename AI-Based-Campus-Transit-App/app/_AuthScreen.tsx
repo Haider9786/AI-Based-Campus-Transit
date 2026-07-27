@@ -42,6 +42,16 @@ export default function AuthScreen() {
   const [signupPhone, setSignupPhone] = useState("");
   const [signupDepartment, setSignupDepartment] = useState("");
 
+  const handleSignupNameChange = (value: string) => {
+    // Only allow letters and spaces
+    setSignupName(value.replace(/[^a-zA-Z\s]/g, ''));
+  };
+
+  const handleSignupPhoneChange = (value: string) => {
+    // Only allow digits
+    setSignupPhone(value.replace(/[^0-9]/g, ''));
+  };
+
   const handleLogin = async () => {
     if (!loginEmail || !loginPassword) {
       showAlert("Error", "Please enter email and password");
@@ -228,7 +238,7 @@ export default function AuthScreen() {
             style={styles.input}
             placeholder="John Doe"
             value={signupName}
-            onChangeText={setSignupName}
+            onChangeText={handleSignupNameChange}
           />
 
           <Text style={styles.label}>Email</Text>
@@ -253,10 +263,11 @@ export default function AuthScreen() {
           <Text style={styles.label}>Phone</Text>
           <TextInput
             style={styles.input}
-            placeholder="+1234567890"
+            placeholder="03001234567"
             value={signupPhone}
-            onChangeText={setSignupPhone}
+            onChangeText={handleSignupPhoneChange}
             keyboardType="phone-pad"
+            maxLength={11}
           />
 
           {signupRole === "student" && (

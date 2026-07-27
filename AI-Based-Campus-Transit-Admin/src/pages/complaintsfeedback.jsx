@@ -66,8 +66,11 @@ export function ComplaintsFeedback() {
         c.code?.toLowerCase().includes(q) ||
         c.studentId?.name?.toLowerCase().includes(q) ||
         c.studentId?.code?.toLowerCase().includes(q) ||
+        c.busNumber?.toLowerCase().includes(q) ||
         c.busId?.code?.toLowerCase().includes(q) ||
+        c.route?.toLowerCase().includes(q) ||
         c.routeId?.name?.toLowerCase().includes(q) ||
+        c.driverName?.toLowerCase().includes(q) ||
         c.category?.toLowerCase().includes(q) ||
         c.description?.toLowerCase().includes(q)
       );
@@ -232,7 +235,7 @@ export function ComplaintsFeedback() {
                     <div className="flex items-center gap-4 text-sm text-slate-600">
                       <span>By: {complaint.studentId?.name || 'Unknown'}</span>
                       <span>•</span>
-                      <span>{complaint.busId?.code || '-'}</span>
+                      <span>{complaint.busNumber || complaint.busId?.code || '-'}</span>
                       <span>•</span>
                       <span>{complaint.submittedAt ? new Date(complaint.submittedAt).toLocaleDateString() : '-'}</span>
                     </div>
@@ -294,12 +297,18 @@ export function ComplaintsFeedback() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-slate-50 rounded p-4">
               <div className="text-xs text-slate-500">Bus</div>
-              <div className="text-slate-900 mt-1">{selected?.busId?.code || '-'}</div>
+              <div className="text-slate-900 mt-1">{selected?.busNumber || selected?.busId?.code || '-'}</div>
             </div>
             <div className="bg-slate-50 rounded p-4">
               <div className="text-xs text-slate-500">Route</div>
-              <div className="text-slate-900 mt-1">{selected?.routeId?.name || '-'}</div>
+              <div className="text-slate-900 mt-1">{selected?.route || selected?.routeId?.name || '-'}</div>
             </div>
+            {selected?.driverName && (
+              <div className="bg-slate-50 rounded p-4">
+                <div className="text-xs text-slate-500">Driver</div>
+                <div className="text-slate-900 mt-1">{selected.driverName}</div>
+              </div>
+            )}
           </div>
 
           <div className="bg-slate-50 rounded p-4">

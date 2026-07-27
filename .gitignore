@@ -1,0 +1,52 @@
+# ── Node ──────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Environment variables ──────────────
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+
+# ── Expo ──────────────────────────────
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# ── Build outputs ──────────────────────
+build/
+*.apk
+*.aab
+*.ipa
+
+# ── Python ────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+env/
+.Python
+
+# ── Logs ──────────────────────────────
+*.log
+server.log
+
+# ── IDE ───────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.user
+.vs/
+
+# ── OS ────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Visual Studio ──────────────────────
+*.vsix
+Microsoft.VisualStudio.Services.VSIXPackage

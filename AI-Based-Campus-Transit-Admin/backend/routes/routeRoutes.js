@@ -131,6 +131,26 @@ router.post('/:id/assignments', auth, async (req, res) => {
       return res.status(404).json({ message: 'Driver not found' });
     }
 
+    // Expire all existing primary assignments for this driver before creating new one
+    const yesterday = new Date(effectiveFrom);
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(23, 59, 59, 999);
+    
+    const expiredResult = await RouteAssignment.updateMany(
+      { 
+        driverId: driverId, 
+        isPrimary: true,
+        effectiveTo: { $exists: false }
+      },
+      { 
+        $set: { 
+          isPrimary: false,
+          effectiveTo: yesterday 
+        } 
+      }
+    );
+    console.log('[Assignment Creation] Expired', expiredResult.modifiedCount, 'old assignments for driver:', driverId);
+
     const assignment = await RouteAssignment.create({
       routeId: req.params.id,
       busId,

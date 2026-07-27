@@ -16,6 +16,15 @@ const Complaint = require('../models/Complaint');
 const StudentAbsence = require('../models/StudentAbsence');
 const Trip = require('../models/Trip');
 const QRLog = require('../models/QRLog');
+const Admin = require('../models/Admin');
+const MaintenanceRequest = require('../models/MaintenanceRequest');
+const DriverAttendance = require('../models/DriverAttendance');
+const {
+  getActiveMapBuses,
+  getActiveMapStudents,
+  isStudentActiveForToday,
+  isDriverOnActiveShift,
+} = require('../utils/mapVisibility');
 
 const router = express.Router();
 
@@ -129,6 +138,96 @@ router.get('/student/routes', verifyMobileToken, async (req, res) => {
     });
   } catch (err) {
     console.error('Get student routes error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Update student schedule (opt-out days)
+router.post('/student/schedule', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'student') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const { schedule } = req.body;
+    
+    if (!Array.isArray(schedule)) {
+      return res.status(400).json({ message: 'Invalid schedule data' });
+    }
+
+    const student = await Student.findById(req.user.id);
+    
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // Save schedule to student document
+    student.schedule = schedule.map(item => ({
+      date: new Date(item.date),
+      active: item.active
+    }));
+    await student.save();
+
+    // Notify driver if student has opted out for upcoming days
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('student:schedule:updated', {
+        studentId: student._id,
+        routeId: student.defaultRouteId,
+        schedule,
+      });
+    }
+
+    if (io && student.defaultRouteId) {
+      // Find the driver assigned to this route
+      const RouteAssignment = require('../models/RouteAssignment');
+      const activeAssignment = await RouteAssignment.findOne({
+        routeId: student.defaultRouteId,
+        isPrimary: true,
+        effectiveFrom: { $lte: new Date() },
+        $or: [
+          { effectiveTo: { $gte: new Date() } },
+          { effectiveTo: { $exists: false } }
+        ]
+      }).populate('driverId');
+
+      if (activeAssignment && activeAssignment.driverId) {
+        // Find opted out days
+        const optedOutDays = schedule.filter(item => !item.active);
+        
+        if (optedOutDays.length > 0) {
+          io.to(`driver:${activeAssignment.driverId._id}`).emit('student:schedule:updated', {
+            studentId: student._id,
+            studentName: student.name,
+            routeId: student.defaultRouteId,
+            optedOutDays: optedOutDays.map(d => ({
+              date: d.date,
+              active: d.active
+            }))
+          });
+          
+          console.log(`[Schedule] Notified driver ${activeAssignment.driverId._id} about student ${student.name} opt-out`);
+        }
+        
+        // Also emit real-time student:status:updated event
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const isOptedOutToday = optedOutDays.some(d => new Date(d.date).toDateString() === today.toDateString());
+        
+        if (isOptedOutToday) {
+          io.to(`driver:${activeAssignment.driverId._id}`).emit('student:status:updated', {
+            studentId: student._id,
+            studentName: student.name,
+            status: 'opted-out',
+            routeId: student.defaultRouteId
+          });
+        }
+      }
+    }
+
+    res.json({ success: true, message: 'Schedule updated successfully' });
+  } catch (err) {
+    console.error('Update student schedule error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 });
@@ -339,20 +438,82 @@ router.get('/driver/assignment', verifyMobileToken, async (req, res) => {
 
     const driverId = req.user.id || req.user._id;
     const today = new Date();
+    const todayStart = new Date(today);
+    todayStart.setHours(0, 0, 0, 0);
     console.log('[Driver Assignment] Today:', today);
+    console.log('[Driver Assignment] Today (start of day):', todayStart);
     console.log('[Driver Assignment] Looking for assignments for driver ID:', driverId);
+    console.log('[Driver Assignment] Driver ID type:', typeof driverId);
     
-    // Find current assignment for this driver
-    const assignment = await RouteAssignment.findOne({
+    // Auto-expire any stale primary assignments (older than 30 days without effectiveTo)
+    const thirtyDaysAgo = new Date(today);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    thirtyDaysAgo.setHours(0, 0, 0, 0);
+    
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(23, 59, 59, 999);
+    
+    const autoExpiredResult = await RouteAssignment.updateMany(
+      { 
+        driverId: driverId, 
+        $or: [
+          { isPrimary: true },
+          { isPrimary: { $exists: false } }
+        ],
+        effectiveTo: { $exists: false },
+        effectiveFrom: { $lt: thirtyDaysAgo }
+      },
+      { 
+        $set: { 
+          isPrimary: false,
+          effectiveTo: yesterday 
+        } 
+      }
+    );
+    if (autoExpiredResult.modifiedCount > 0) {
+      console.log('[Driver Assignment] Auto-expired', autoExpiredResult.modifiedCount, 'stale assignments for driver:', driverId);
+    }
+    
+    // Find current assignment for this driver (isPrimary defaults to true, so also match undefined)
+    // Use start of today for effectiveFrom comparison and end of today for effectiveTo
+    const todayEnd = new Date(today);
+    todayEnd.setHours(23, 59, 59, 999);
+    
+    const query = {
       driverId: driverId,
-      effectiveFrom: { $lte: today },
-      $or: [
-        { effectiveTo: { $gte: today } },
-        { effectiveTo: { $exists: false } }
+      $and: [
+        { 
+          $or: [
+            { isPrimary: true },
+            { isPrimary: { $exists: false } }
+          ]
+        },
+        { effectiveFrom: { $lte: todayEnd } },
+        { 
+          $or: [
+            { effectiveTo: { $gte: todayStart } },
+            { effectiveTo: { $exists: false } }
+          ]
+        }
       ]
-    }).populate('routeId busId');
+    };
+    console.log('[Driver Assignment] Query:', JSON.stringify(query));
+    console.log('[Driver Assignment] todayStart:', todayStart, 'todayEnd:', todayEnd);
+    
+    const assignment = await RouteAssignment.findOne(query).populate('routeId busId');
 
-    console.log('[Driver Assignment] Assignment found:', assignment);
+    console.log('[Driver Assignment] Assignment found:', assignment ? 'YES' : 'NO');
+    if (assignment) {
+      console.log('[Driver Assignment] Assignment details:', {
+        _id: assignment._id,
+        effectiveFrom: assignment.effectiveFrom,
+        effectiveTo: assignment.effectiveTo,
+        isPrimary: assignment.isPrimary,
+        routeId: assignment.routeId?._id,
+        busId: assignment.busId?._id
+      });
+    }
     
     // Also log all assignments for this driver for debugging
     const allAssignments = await RouteAssignment.find({ driverId: driverId }).populate('routeId busId');
@@ -405,79 +566,11 @@ router.get('/driver/assignment', verifyMobileToken, async (req, res) => {
   }
 });
 
-// GET /api/active-buses - fetch all buses with active assignments or ongoing trips
+// GET /api/mobile/active-buses - buses whose drivers started today's shift and haven't ended
 router.get('/active-buses', async (req, res) => {
   try {
-    const today = new Date();
-    const startOfDay = new Date(today.setHours(0, 0, 0, 0));
-    const endOfDay = new Date(today.setHours(23, 59, 59, 999));
-
-    console.log('[Active Buses] Querying trips between:', startOfDay, 'and', endOfDay);
-
-    // Find ongoing trips for today
-    const trips = await Trip.find({
-      serviceDate: { $gte: startOfDay, $lt: endOfDay },
-      status: 'ongoing'
-    }).populate('routeId busId driverId');
-
-    console.log('[Active Buses] Found ongoing trips:', trips.length);
-
-    // Also find buses with active route assignments for today
-    const RouteAssignment = require('../models/RouteAssignment');
-    const now = new Date();
-    const assignments = await RouteAssignment.find({
-      effectiveFrom: { $lte: now },
-      $or: [{ effectiveTo: null }, { effectiveTo: { $gte: now } }],
-    })
-      .populate('routeId busId driverId')
-      .sort({ effectiveFrom: -1 });
-
-    console.log('[Active Buses] Found active assignments:', assignments.length);
-
-    // Combine trips and assignments, deduplicating by busId
-    const busMap = new Map();
-
-    // Add buses from ongoing trips
-    trips.forEach(trip => {
-      const busId = trip.busId._id.toString();
-      busMap.set(busId, {
-        id: busId,
-        number: trip.busId.code,
-        route: trip.routeId.name,
-        driver: trip.driverId.name,
-        phone: trip.driverId.phone || 'N/A',
-        location: trip.busId.lastLocation ? `${trip.busId.lastLocation.coordinates[1]}, ${trip.busId.lastLocation.coordinates[0]}` : '32.9351, 72.8614',
-        eta: new Date().toLocaleTimeString(),
-        passengers: '0',
-        status: 'on-route',
-        lat: trip.busId.lastLocation ? trip.busId.lastLocation.coordinates[1] : 32.9351,
-        lng: trip.busId.lastLocation ? trip.busId.lastLocation.coordinates[0] : 72.8614,
-      });
-    });
-
-    // Add buses from active assignments (if not already added from trips)
-    assignments.forEach(assignment => {
-      const busId = assignment.busId._id.toString();
-      if (!busMap.has(busId)) {
-        busMap.set(busId, {
-          id: busId,
-          number: assignment.busId.code,
-          route: assignment.routeId.name,
-          driver: assignment.driverId.name,
-          phone: assignment.driverId.phone || 'N/A',
-          location: assignment.busId.lastLocation ? `${assignment.busId.lastLocation.coordinates[1]}, ${assignment.busId.lastLocation.coordinates[0]}` : '32.9351, 72.8614',
-          eta: new Date().toLocaleTimeString(),
-          passengers: '0',
-          status: 'assigned',
-          lat: assignment.busId.lastLocation ? assignment.busId.lastLocation.coordinates[1] : 32.9351,
-          lng: assignment.busId.lastLocation ? assignment.busId.lastLocation.coordinates[0] : 72.8614,
-        });
-      }
-    });
-
-    const activeBuses = Array.from(busMap.values());
-    console.log('[Active Buses] Total active buses:', activeBuses.length);
-
+    const activeBuses = await getActiveMapBuses();
+    console.log('[Active Buses] Visible on map:', activeBuses.length);
     res.json({ success: true, buses: activeBuses });
   } catch (err) {
     console.error('[Active Buses] Error:', err.message);
@@ -485,29 +578,22 @@ router.get('/active-buses', async (req, res) => {
   }
 });
 
-// GET /api/active-students/:routeId - fetch active students for a route with verified payment
+// GET /api/mobile/active-students - students active for today's schedule
+router.get('/active-students', async (req, res) => {
+  try {
+    const activeStudents = await getActiveMapStudents();
+    res.json({ success: true, students: activeStudents });
+  } catch (err) {
+    console.error('[Active Students All] Error:', err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/mobile/active-students/:routeId - active students for a route
 router.get('/active-students/:routeId', async (req, res) => {
   try {
     const { routeId } = req.params;
-
-    // Find students with verified payment on this route
-    const students = await Student.find({
-      defaultRouteId: routeId,
-      paymentVerified: true,
-      status: 'active'
-    }).select('name code rollNo defaultRouteId lastLocation lastLocationUpdatedAt');
-
-    const activeStudents = students.map(student => ({
-      id: student._id.toString(),
-      name: student.name,
-      code: student.code,
-      rollNo: student.rollNo,
-      routeId: student.defaultRouteId?.toString(),
-      lat: student.lastLocation ? student.lastLocation.coordinates[1] : null,
-      lng: student.lastLocation ? student.lastLocation.coordinates[0] : null,
-      lastLocationUpdatedAt: student.lastLocationUpdatedAt,
-    }));
-
+    const activeStudents = await getActiveMapStudents(routeId);
     res.json({ success: true, students: activeStudents });
   } catch (err) {
     console.error('[Active Students] Error:', err.message);
@@ -524,6 +610,32 @@ router.post('/student/location', verifyMobileToken, async (req, res) => {
 
     const { location } = req.body;
 
+    // Get student with schedule to check if opted out for today
+    const student = await Student.findById(req.user.id);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // Check if student has opted out for today
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let isOptedOutToday = false;
+    
+    if (student.schedule && student.schedule.length > 0) {
+      const todaySchedule = student.schedule.find(s => {
+        if (!s.date) return false;
+        const scheduleDate = new Date(s.date);
+        const scheduleMidnight = new Date(scheduleDate);
+        scheduleMidnight.setHours(0, 0, 0, 0);
+        return scheduleMidnight.getTime() === today.getTime();
+      });
+      
+      if (todaySchedule && todaySchedule.active === false) {
+        isOptedOutToday = true;
+        console.log(`[Student Location] Student ${student.name} opted out for today, skipping broadcast`);
+      }
+    }
+
     // Update student last location
     await Student.findByIdAndUpdate(req.user.id, {
       lastLocation: {
@@ -533,9 +645,9 @@ router.post('/student/location', verifyMobileToken, async (req, res) => {
       lastLocationUpdatedAt: new Date()
     });
 
-    // Real-time broadcast
+    // Real-time broadcast only if student is active for today
     const io = req.app.get('io');
-    if (io) {
+    if (io && isStudentActiveForToday(student)) {
       const locationData = {
         studentId: req.user.id,
         name: req.user.name,
@@ -561,6 +673,29 @@ router.post('/student/location', verifyMobileToken, async (req, res) => {
   }
 });
 
+// Toggle driver tracking status
+router.post('/driver/tracking/toggle', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const { isTracking } = req.body;
+    const Driver = require('../models/Driver');
+    
+    await Driver.findByIdAndUpdate(req.user.id, {
+      isTracking: isTracking
+    });
+
+    console.log(`[Driver Tracking] Driver ${req.user.id} tracking status: ${isTracking}`);
+
+    res.json({ success: true, isTracking });
+  } catch (err) {
+    console.error('[Driver Tracking Toggle] Error:', err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // Update location (real-time tracking)
 router.post('/driver/location', verifyMobileToken, async (req, res) => {
   try {
@@ -569,6 +704,14 @@ router.post('/driver/location', verifyMobileToken, async (req, res) => {
     }
 
     const { busId, location, speedKph, heading, fuelLevelPct, odometerKm } = req.body;
+    
+    // Check if driver is currently tracking (for logging only)
+    const Driver = require('../models/Driver');
+    const driver = await Driver.findById(req.user.id);
+    const isTracking = driver ? driver.isTracking : false;
+    console.log(`[Driver Location] Driver ${req.user.id} tracking status: ${isTracking}`);
+    
+    // Always save telemetry and broadcast location (removed tracking check)
     
     // Save telemetry data
     const telemetry = await Telemetry.create({
@@ -591,12 +734,20 @@ router.post('/driver/location', verifyMobileToken, async (req, res) => {
       }
     });
 
-    // Real-time broadcast to admins and students
+    // Real-time broadcast only while the driver shift is active
+    const onActiveShift = await isDriverOnActiveShift(req.user.id);
     const io = req.app.get('io');
-    if (io) {
+    if (io && onActiveShift) {
+      // Fetch bus and driver details for display
+      const bus = await Bus.findById(busId).select('code');
+      const driverData = await Driver.findById(req.user.id).select('name phone');
+
       const locationData = {
         busId,
+        busCode: bus?.code || 'Bus',
         driverId: req.user.id,
+        driverName: driverData?.name || 'Unknown',
+        driverPhone: driverData?.phone || '',
         location,
         lat: location.latitude,
         lng: location.longitude,
@@ -672,6 +823,19 @@ router.post('/driver/scan', verifyMobileToken, async (req, res) => {
       result: 'success',
       qrToken
     });
+
+    // Real-time update: notify driver that student is now onboard
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`driver:${req.user.id}`).emit('student:status:updated', {
+        studentId: qrCode.studentId._id,
+        studentName: qrCode.studentId.name,
+        status: 'onboard',
+        routeId: trip.routeId,
+        tripId: trip._id,
+        scannedAt: boarding.scannedAt
+      });
+    }
 
     res.json({ 
       success: true, 
@@ -914,6 +1078,626 @@ router.post('/verify-student', verifyMobileToken, async (req, res) => {
   } catch (err) {
     console.error('[Verify Student] Error:', err);
     console.error('[Verify Student] Error stack:', err.stack);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// ============================
+// Driver Dynamic Data Routes
+// ============================
+
+// GET /api/driver/trips - Get driver's trip history
+router.get('/driver/trips', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const { limit = 30, page = 1 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    // Get trips where this driver was assigned
+    const trips = await Trip.find({ driverId: req.user.id })
+      .populate('routeId', 'name code')
+      .populate('busId', 'code numberPlate model')
+      .sort({ serviceDate: -1 })
+      .limit(parseInt(limit))
+      .skip(skip);
+
+    // Get total count for pagination
+    const total = await Trip.countDocuments({ driverId: req.user.id });
+
+    // Calculate stats from trips
+    const completedTrips = trips.filter(t => t.status === 'completed').length;
+    const ongoingTrips = trips.filter(t => t.status === 'ongoing').length;
+    const scheduledTrips = trips.filter(t => t.status === 'scheduled').length;
+
+    // Get QR logs to calculate boarded counts
+    const QRLog = require('../models/QRLog');
+    const tripIds = trips.map(t => t._id.toString());
+    const qrLogs = await QRLog.find({ tripId: { $in: tripIds }, result: 'success' });
+    const boardedCountByTrip = qrLogs.reduce((acc, log) => {
+      acc[log.tripId.toString()] = (acc[log.tripId.toString()] || 0) + 1;
+      return acc;
+    }, {});
+
+    // Helper to get scheduled times from shift
+    const getScheduledTimes = (serviceDate, shift) => {
+      const date = new Date(serviceDate);
+      if (shift === 'morning') {
+        date.setHours(7, 30, 0, 0);
+        const end = new Date(date);
+        end.setHours(9, 0, 0, 0);
+        return { start: date, end };
+      } else {
+        date.setHours(16, 30, 0, 0);
+        const end = new Date(date);
+        end.setHours(18, 0, 0, 0);
+        return { start: date, end };
+      }
+    };
+
+    res.json({
+      success: true,
+      trips: trips.map(trip => {
+        const scheduled = getScheduledTimes(trip.serviceDate, trip.shift);
+        const boarded = boardedCountByTrip[trip._id.toString()] || 0;
+        const isDelayed = trip.startedAt && trip.onTimePct !== undefined && trip.onTimePct < 95;
+        
+        return {
+          _id: trip._id,
+          route: trip.routeId,
+          bus: trip.busId,
+          status: trip.status,
+          serviceDate: trip.serviceDate,
+          shift: trip.shift,
+          scheduledStartTime: scheduled.start,
+          scheduledEndTime: scheduled.end,
+          actualStartTime: trip.startedAt,
+          actualEndTime: trip.endedAt,
+          boardedCount: boarded,
+          isDelayed: isDelayed
+        };
+      }),
+      stats: {
+        total,
+        completed: completedTrips,
+        ongoing: ongoingTrips,
+        scheduled: scheduledTrips
+      },
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total,
+        pages: Math.ceil(total / parseInt(limit))
+      }
+    });
+  } catch (err) {
+    console.error('[Driver Trips] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/driver/stats - Get driver performance statistics
+router.get('/driver/stats', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const driverId = req.user.id;
+    const today = new Date();
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const startOfYear = new Date(today.getFullYear(), 0, 1);
+
+    // Get all trips for calculations
+    const [allTrips, monthTrips, yearTrips] = await Promise.all([
+      Trip.find({ driverId }),
+      Trip.find({ driverId, serviceDate: { $gte: startOfMonth } }),
+      Trip.find({ driverId, serviceDate: { $gte: startOfYear } })
+    ]);
+
+    // Calculate statistics
+    const completedTrips = allTrips.filter(t => t.status === 'completed');
+    const completedThisMonth = monthTrips.filter(t => t.status === 'completed');
+    
+    // Get on-time percentage from trip data (already calculated) or compute
+    const onTimePercentage = completedTrips.length > 0 
+      ? Math.round(completedTrips.reduce((sum, t) => sum + (t.onTimePct || 100), 0) / completedTrips.length)
+      : 0;
+
+    // Calculate total students served from QR logs
+    const QRLog = require('../models/QRLog');
+    const tripIds = completedTrips.map(t => t._id.toString());
+    const qrLogCount = await QRLog.countDocuments({ 
+      tripId: { $in: tripIds }, 
+      result: 'success' 
+    });
+    const totalStudentsServed = qrLogCount;
+
+    // Get driver info for hire date
+    const driver = await Driver.findById(driverId).select('hireDate licenseNo licenseExpiry');
+    
+    // Calculate experience in years
+    const hireDate = driver?.hireDate ? new Date(driver.hireDate) : new Date();
+    const experienceYears = Math.floor((today - hireDate) / (1000 * 60 * 60 * 24 * 365));
+
+    res.json({
+      success: true,
+      stats: {
+        totalTrips: allTrips.length,
+        completedTrips: completedTrips.length,
+        tripsThisMonth: completedThisMonth.length,
+        totalStudentsServed,
+        onTimePercentage,
+        rating: null,
+        experienceYears,
+        licenseNo: driver?.licenseNo,
+        licenseExpiry: driver?.licenseExpiry,
+        hireDate: driver?.hireDate
+      }
+    });
+  } catch (err) {
+    console.error('[Driver Stats] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/driver/schedule - Get driver's weekly schedule
+router.get('/driver/schedule', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const driverId = req.user.id;
+
+    const driver = await Driver.findById(driverId).select('shift');
+    const driverShift = driver?.shift || null;
+    
+    // Get driver's current assignment
+    const RouteAssignment = require('../models/RouteAssignment');
+    const assignment = await RouteAssignment.findOne({
+      driverId: driverId,
+      effectiveFrom: { $lte: new Date() },
+      $or: [
+        { effectiveTo: { $gte: new Date() } },
+        { effectiveTo: null }
+      ]
+    }).populate('routeId', 'name code stops schedule');
+
+    if (!assignment || !assignment.routeId) {
+      return res.json({
+        success: true,
+        schedule: null,
+        message: 'No active route assignment found'
+      });
+    }
+
+    const route = assignment.routeId;
+    const today = new Date().getDay(); // 0 = Sunday, 1 = Monday, etc.
+    
+    // Generate weekly schedule based on route data
+    const weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const weeklySchedule = weekDays.map((day, index) => {
+      const isWeekday = index >= 1 && index <= 5;
+      const isToday = index === today;
+      
+      return {
+        day,
+        dayIndex: index,
+        isToday,
+        isActive: isWeekday,
+        shift: isWeekday ? driverShift : null,
+        pickupTime: null,
+        dropoffTime: null,
+        pickupWindow: isWeekday && driverShift ? `${driverShift} shift` : null,
+        dropoffWindow: null,
+        status: isWeekday ? 'scheduled' : 'off'
+      };
+    });
+
+    // Get today's specific trip if exists
+    const todayTrip = await Trip.findOne({
+      driverId,
+      serviceDate: {
+        $gte: new Date(new Date().setHours(0, 0, 0, 0)),
+        $lt: new Date(new Date().setHours(23, 59, 59, 999))
+      }
+    }).populate('routeId', 'name');
+
+    res.json({
+      success: true,
+      schedule: {
+        route: {
+          _id: route._id,
+          name: route.name,
+          code: route.code
+        },
+        weeklySchedule,
+        today: {
+          hasTrip: !!todayTrip,
+          trip: todayTrip ? {
+            _id: todayTrip._id,
+            status: todayTrip.status,
+            shift: todayTrip.shift || driverShift,
+            scheduledStartTime: todayTrip.startedAt || null,
+            scheduledEndTime: todayTrip.endedAt || null,
+            startedAt: todayTrip.startedAt,
+            endedAt: todayTrip.endedAt,
+            boardedCount: await Boarding.countDocuments({
+              tripId: todayTrip._id,
+              result: 'success'
+            }),
+            onTimePct: todayTrip.onTimePct
+          } : null
+        }
+      }
+    });
+  } catch (err) {
+    console.error('[Driver Schedule] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/driver/documents - Get driver's document status
+router.get('/driver/documents', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const driver = await Driver.findById(req.user.id).select('licenseNo licenseExpiry hireDate');
+    
+    if (!driver) {
+      return res.status(404).json({ message: 'Driver not found' });
+    }
+
+    const today = new Date();
+    const threeMonthsFromNow = new Date(today.getTime() + (90 * 24 * 60 * 60 * 1000));
+    
+    // Calculate document statuses
+    const licenseExpiry = driver.licenseExpiry ? new Date(driver.licenseExpiry) : null;
+    const isLicenseValid = licenseExpiry ? licenseExpiry > today : false;
+    const isLicenseExpiringSoon = licenseExpiry ? licenseExpiry <= threeMonthsFromNow && licenseExpiry > today : false;
+
+    const documents = [];
+
+    if (driver.licenseNo || driver.licenseExpiry) {
+      documents.push({
+        type: 'license',
+        name: 'Driving License',
+        number: driver.licenseNo || null,
+        expiryDate: driver.licenseExpiry || null,
+        status: !licenseExpiry
+          ? 'unknown'
+          : isLicenseValid
+            ? (isLicenseExpiringSoon ? 'expiring' : 'valid')
+            : 'expired',
+        daysUntilExpiry: licenseExpiry ? Math.ceil((licenseExpiry - today) / (1000 * 60 * 60 * 24)) : null
+      });
+    }
+
+    res.json({
+      success: true,
+      documents
+    });
+  } catch (err) {
+    console.error('[Driver Documents] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/mobile/driver/notifications - Recent driver activity alerts
+router.get('/driver/notifications', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const driverId = req.user.id;
+    const notifications = [];
+
+    const [driver, trips, assignment] = await Promise.all([
+      Driver.findById(driverId).select('assignedBusId'),
+      Trip.find({ driverId })
+        .sort({ updatedAt: -1 })
+        .limit(10)
+        .populate('routeId', 'name code'),
+      RouteAssignment.findOne({
+        driverId,
+        $and: [
+          { $or: [{ isPrimary: true }, { isPrimary: { $exists: false } }] },
+          { effectiveFrom: { $lte: new Date() } },
+          { $or: [{ effectiveTo: { $gte: new Date() } }, { effectiveTo: { $exists: false } }] }
+        ]
+      }).populate('routeId busId')
+    ]);
+
+    trips.forEach((trip) => {
+      notifications.push({
+        id: `trip-${trip._id}`,
+        type: 'trip',
+        title: `Trip ${trip.status.charAt(0).toUpperCase()}${trip.status.slice(1)}`,
+        message: `${trip.routeId?.name || trip.routeId?.code || 'Route'} · ${new Date(trip.serviceDate).toLocaleDateString()}`,
+        time: trip.updatedAt || trip.createdAt,
+        isRead: trip.status === 'completed' || trip.status === 'cancelled'
+      });
+    });
+
+    if (assignment) {
+      notifications.push({
+        id: `assignment-${assignment._id}`,
+        type: 'assignment',
+        title: 'Current Assignment',
+        message: `${assignment.busId?.code || 'Bus'} on ${assignment.routeId?.name || assignment.routeId?.code || 'route'}`,
+        time: assignment.updatedAt || assignment.effectiveFrom,
+        isRead: true
+      });
+    }
+
+    const busId = assignment?.busId?._id || driver?.assignedBusId;
+    if (busId) {
+      const maintenance = await MaintenanceRequest.find({
+        busId,
+        status: { $ne: 'resolved' }
+      })
+        .sort({ reportedAt: -1 })
+        .limit(5);
+
+      maintenance.forEach((item) => {
+        notifications.push({
+          id: `maint-${item._id}`,
+          type: 'maintenance',
+          title: 'Maintenance Alert',
+          message: item.issue,
+          time: item.reportedAt || item.createdAt,
+          priority: item.priority,
+          isRead: false
+        });
+      });
+    }
+
+    notifications.sort((a, b) => new Date(b.time) - new Date(a.time));
+
+    res.json({
+      success: true,
+      notifications: notifications.slice(0, 20),
+      unreadCount: notifications.filter((item) => !item.isRead).length
+    });
+  } catch (err) {
+    console.error('[Driver Notifications] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/mobile/driver/account-security - Account security summary
+router.get('/driver/account-security', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const driver = await Driver.findById(req.user.id)
+      .select('code email phone status licenseNo licenseExpiry passwordHash isTracking assignedBusId hireDate createdAt updatedAt')
+      .populate('assignedBusId', 'code numberPlate');
+
+    if (!driver) {
+      return res.status(404).json({ message: 'Driver not found' });
+    }
+
+    const today = new Date();
+    const licenseExpiry = driver.licenseExpiry ? new Date(driver.licenseExpiry) : null;
+    let licenseStatus = 'unknown';
+    if (licenseExpiry) {
+      if (licenseExpiry < today) licenseStatus = 'expired';
+      else if (licenseExpiry <= new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000)) licenseStatus = 'expiring';
+      else licenseStatus = 'valid';
+    }
+
+    res.json({
+      success: true,
+      security: {
+        email: driver.email || null,
+        code: driver.code || null,
+        phone: driver.phone || null,
+        status: driver.status || null,
+        licenseNo: driver.licenseNo || null,
+        licenseExpiry: driver.licenseExpiry || null,
+        licenseStatus,
+        hasPasswordSet: !!driver.passwordHash,
+        isTracking: !!driver.isTracking,
+        assignedBus: driver.assignedBusId
+          ? {
+              code: driver.assignedBusId.code || null,
+              numberPlate: driver.assignedBusId.numberPlate || null
+            }
+          : null,
+        hireDate: driver.hireDate || null,
+        memberSince: driver.createdAt || null,
+        lastUpdated: driver.updatedAt || null
+      }
+    });
+  } catch (err) {
+    console.error('[Driver Account Security] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/mobile/driver/support - Admin contact for driver support
+router.get('/driver/support', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const admins = await Admin.find({
+      role: { $in: ['admin', 'manager'] }
+    })
+      .select('name email phone department role')
+      .sort({ role: 1, createdAt: 1 });
+
+    const primary =
+      admins.find((admin) => admin.department?.toLowerCase().includes('transport')) ||
+      admins[0] ||
+      null;
+
+    res.json({
+      success: true,
+      support: {
+        primary: primary
+          ? {
+              name: primary.name,
+              email: primary.email,
+              phone: primary.phone || null,
+              department: primary.department || null,
+              role: primary.role
+            }
+          : null,
+        contacts: admins.map((admin) => ({
+          name: admin.name,
+          email: admin.email,
+          phone: admin.phone || null,
+          department: admin.department || null,
+          role: admin.role
+        }))
+      }
+    });
+  } catch (err) {
+    console.error('[Driver Support] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Get students for driver's route with current status (waiting/onboard/opted-out)
+router.get('/driver/route-students', verifyMobileToken, async (req, res) => {
+  try {
+    if (req.user.userType !== 'driver') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const driverId = req.user.id || req.user._id;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    // Get driver's current assignment
+    const assignment = await RouteAssignment.findOne({
+      driverId: driverId,
+      isPrimary: true,
+      effectiveFrom: { $lte: today },
+      $or: [
+        { effectiveTo: { $gte: today } },
+        { effectiveTo: { $exists: false } }
+      ]
+    });
+
+    if (!assignment) {
+      return res.json({ success: true, students: [], message: 'No active assignment found' });
+    }
+
+    const routeId = assignment.routeId;
+
+    // Get today's trip for this driver
+    const trip = await Trip.findOne({
+      driverId: driverId,
+      routeId: routeId,
+      serviceDate: { $gte: today, $lt: tomorrow }
+    });
+
+    // Get all students assigned to this route who are active for today
+    const Student = require('../models/Student');
+    const allStudents = await Student.find({
+      defaultRouteId: routeId,
+      status: 'active'
+    }).select('_id name rollNo code homeAddress pickupStop paymentVerified schedule');
+
+    // Filter students who are active for today
+    // - If no schedule entry for today: assume active (default behavior)
+    // - If schedule entry exists: only include if active: true
+    const students = allStudents.filter((student) => isStudentActiveForToday(student));
+
+    // Get all boarded students for today's trip
+    let boardedStudentIds = new Set();
+    if (trip) {
+      const boardings = await Boarding.find({
+        tripId: trip._id,
+        scannedAt: { $gte: today }
+      }).select('studentId');
+      boardedStudentIds = new Set(boardings.map(b => b.studentId.toString()));
+    }
+
+    // Check for student opt-outs for today
+    const StudentAbsence = require('../models/StudentAbsence');
+    const absences = await StudentAbsence.find({
+      routeId: routeId,
+      date: { $gte: today, $lt: tomorrow },
+      status: 'approved'
+    }).select('studentId');
+    const optedOutIds = new Set(absences.map(a => a.studentId.toString()));
+
+    // Map students with their current status
+    const studentsWithStatus = students.map(student => {
+      const studentId = student._id.toString();
+      let status = 'waiting';
+      
+      if (optedOutIds.has(studentId)) {
+        status = 'opted-out';
+      } else if (boardedStudentIds.has(studentId)) {
+        status = 'onboard';
+      }
+
+      return {
+        _id: student._id,
+        id: student._id,
+        name: student.name,
+        rollNo: student.rollNo,
+        code: student.code,
+        stop: student.pickupStop || 'Not selected',
+        address: student.homeAddress || 'Unknown address',
+        status: status,
+        routeId: routeId
+      };
+    });
+
+    res.json({
+      success: true,
+      students: studentsWithStatus,
+      routeId: routeId,
+      tripId: trip?._id || null,
+      stats: {
+        waiting: studentsWithStatus.filter(s => s.status === 'waiting').length,
+        onboard: studentsWithStatus.filter(s => s.status === 'onboard').length,
+        optedOut: studentsWithStatus.filter(s => s.status === 'opted-out').length
+      }
+    });
+  } catch (err) {
+    console.error('[Route Students] Error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Get stops for a specific route
+router.get('/route-stops/:routeId', verifyMobileToken, async (req, res) => {
+  try {
+    const { routeId } = req.params;
+    
+    console.log('[Route Stops] Fetching stops for route:', routeId);
+    
+    const RouteStop = require('../models/RouteStop');
+    const stops = await RouteStop.find({ routeId: routeId })
+      .sort({ seq: 1 })
+      .select('_id seq stopName plannedTime location');
+    
+    console.log('[Route Stops] Found', stops.length, 'stops');
+    
+    res.json({
+      success: true,
+      stops: stops
+    });
+  } catch (err) {
+    console.error('[Route Stops] Error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 });

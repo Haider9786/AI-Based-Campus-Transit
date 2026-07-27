@@ -101,6 +101,28 @@ export function useRealtime() {
       });
     });
 
+    // Listen for student location updates
+    socketService.onStudentLocation((data) => {
+      console.log('[useRealtime] Student location received:', data);
+      setStudents((prev) => {
+        const exists = prev.find(s => s._id === data.studentId);
+        if (exists) {
+          return prev.map(s => s._id === data.studentId 
+            ? { ...s, lastLocation: { coordinates: [data.lng, data.lat] }, lastLocationUpdatedAt: new Date() }
+            : s
+          );
+        }
+        return [...prev, {
+          _id: data.studentId,
+          name: data.name,
+          rollNo: data.rollNo,
+          code: data.code,
+          lastLocation: { coordinates: [data.lng, data.lat] },
+          lastLocationUpdatedAt: new Date(),
+        }];
+      });
+    });
+
     // Listen for SOS alerts
     socketService.onSOSAlert((data) => {
       setSosAlerts((prev) => [data, ...prev]);
@@ -194,6 +216,7 @@ export function useRealtime() {
     return () => {
       console.log('[useRealtime] Cleaning up event listeners');
       socketService.off('bus:location');
+      socketService.off('student:location');
       socketService.off('sos:alert');
       socketService.off('sos:updated');
       socketService.off('bus:created');

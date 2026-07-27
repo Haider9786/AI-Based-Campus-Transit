@@ -8,19 +8,24 @@ interface ProfileHeaderProps {
   userName?: string;
   userEmail?: string;
   onLogout?: () => void;
+  title?: string;
+  showBackButton?: boolean;
 }
 
 export default function ProfileHeader({ 
   userType = 'student', 
   userName, 
   userEmail,
-  onLogout 
+  onLogout,
+  title,
+  showBackButton,
 }: ProfileHeaderProps) {
   const [showProfile, setShowProfile] = useState(false);
 
   return (
     <>
       <View style={styles.container}>
+        {title ? null : null}
         <TouchableOpacity 
           style={styles.profileButton}
           onPress={() => setShowProfile(true)}

@@ -5,6 +5,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
+const axios = require('axios');
 const Bus = require('../models/Bus');
 const Route = require('../models/Route');
 const Trip = require('../models/Trip');
@@ -21,6 +22,23 @@ const {
   generateMockPickupRequests,
   writeMockPickupRequests,
 } = require('../ml/common/mockStudentGeoPipeline');
+
+// Python ML Service URL
+const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:5001';
+
+// Helper function to call Python ML service with fallback
+async function callPythonService(endpoint, data, timeout = 60000) {
+  try {
+    const response = await axios.post(`${ML_SERVICE_URL}${endpoint}`, data, {
+      timeout,
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return response.data;
+  } catch (error) {
+    console.error(`Python ML service error (${endpoint}):`, error.message);
+    throw error;
+  }
+}
 
 const router = express.Router();
 
@@ -360,6 +378,42 @@ router.post('/telemetry/store', aiAuth, async (req, res) => {
 
 router.post('/ml/maintenance/analyze', aiAuth, async (req, res) => {
   try {
+    // Try Python ML service first
+    try {
+      const pythonResult = await callPythonService('/api/predict-maintenance', {
+        bus_id: req.body?.bus_id
+      }, 30000);
+      
+      if (pythonResult.success) {
+        // Emit socket events for critical alerts
+        const io = req.app.get('io');
+        const criticalAlerts = pythonResult.predictions.filter(p => p.alert_level === 'critical');
+        if (criticalAlerts.length > 0) {
+          io.to('admins').emit('maintenance:alerts', criticalAlerts);
+          io.to('drivers').emit('maintenance:alerts', criticalAlerts);
+        }
+
+        await MLRun.create({
+          algorithm: 'maintenance',
+          status: 'success',
+          inputSummary: { busCount: pythonResult.predictions.length },
+          outputSummary: { alerts: pythonResult.critical_alerts },
+          metrics: { pythonService: true },
+          triggeredBy: req.user?.id,
+          triggeredByRole: req.user?.role,
+        });
+
+        return res.json({
+          success: true,
+          count: pythonResult.critical_alerts,
+          alerts: pythonResult.predictions
+        });
+      }
+    } catch (pythonError) {
+      console.log('Python ML service unavailable, falling back to local implementation');
+    }
+
+    // Fallback to local Node.js implementation
     const thresholds = req.body?.thresholds || {};
     const buses = await Bus.find({});
     const alerts = [];
@@ -416,6 +470,7 @@ router.post('/ml/maintenance/analyze', aiAuth, async (req, res) => {
       outputSummary: { alerts: alerts.length },
       metrics: {
         highOrCriticalRate: buses.length ? Number((alerts.length / buses.length).toFixed(3)) : 0,
+        pythonService: false,
       },
       triggeredBy: req.user?.id,
       triggeredByRole: req.user?.role,
@@ -436,6 +491,37 @@ router.post('/ml/maintenance/analyze', aiAuth, async (req, res) => {
 
 router.post('/ml/stops/suggest', aiAuth, async (req, res) => {
   try {
+    // Try Python ML service first
+    try {
+      const pythonResult = await callPythonService('/api/suggest-stops', {
+        k: req.body?.k,
+        route_id: req.body?.route_id
+      }, 30000);
+      
+      if (pythonResult.success) {
+        // Emit socket events
+        const io = req.app.get('io');
+        io.to('admins').emit('stops:suggestions', pythonResult.suggestions);
+        io.to('students').emit('stops:suggestions', pythonResult.suggestions);
+        io.to('drivers').emit('stops:suggestions', pythonResult.suggestions);
+
+        await MLRun.create({
+          algorithm: 'stop-suggestions',
+          status: 'success',
+          inputSummary: { k: pythonResult.k, route_id: req.body?.route_id },
+          outputSummary: { suggestedStops: pythonResult.suggestions.length },
+          metrics: { pythonService: true, silhouetteScore: pythonResult.silhouette_score },
+          triggeredBy: req.user?.id,
+          triggeredByRole: req.user?.role,
+        });
+
+        return res.json({ success: true, ...pythonResult });
+      }
+    } catch (pythonError) {
+      console.log('Python ML service unavailable, falling back to local implementation');
+    }
+
+    // Fallback to local Node.js implementation
     const k = Number(req.body?.k || 0);
     const useMockData = req.body?.useMockData !== false;
     let pickupRequests = req.body?.pickupRequests || [];
@@ -475,7 +561,7 @@ router.post('/ml/stops/suggest', aiAuth, async (req, res) => {
       status: 'success',
       inputSummary: { requests: pickupRequests.length, k: result.k },
       outputSummary: { suggestedStops: result.suggestions.length },
-      metrics: { kUsed: result.k },
+      metrics: { kUsed: result.k, pythonService: false },
       triggeredBy: req.user?.id,
       triggeredByRole: req.user?.role,
     });
@@ -495,6 +581,44 @@ router.post('/ml/stops/suggest', aiAuth, async (req, res) => {
 
 router.post('/ml/routes/optimize', aiAuth, async (req, res) => {
   try {
+    // Try Python ML service first
+    try {
+      const pythonResult = await callPythonService('/api/optimize-routes', {
+        date: req.body?.date || new Date().toISOString().split('T')[0],
+        num_buses: req.body?.num_buses || 5,
+        bus_capacities: req.body?.bus_capacities || [40, 40, 35, 35, 30]
+      }, 60000);
+      
+      if (pythonResult.success) {
+        // Emit socket events
+        const io = req.app.get('io');
+        io.to('admins').emit('route:optimized', pythonResult);
+        io.to('drivers').emit('route:optimized', pythonResult);
+        io.to('students').emit('route:optimized', pythonResult);
+
+        await MLRun.create({
+          algorithm: 'route-optimization',
+          status: 'success',
+          inputSummary: {
+            date: pythonResult.routes[0]?.date,
+            num_buses: pythonResult.routes.length,
+          },
+          outputSummary: {
+            total_distance: pythonResult.total_distance,
+            optimization_time: pythonResult.optimization_time,
+          },
+          metrics: { pythonService: true },
+          triggeredBy: req.user?.id,
+          triggeredByRole: req.user?.role,
+        });
+
+        return res.json({ success: true, ...pythonResult });
+      }
+    } catch (pythonError) {
+      console.log('Python ML service unavailable, falling back to local implementation');
+    }
+
+    // Fallback to local Node.js implementation
     const routeId = req.body?.routeId;
     const maxRideMinutes = Number(req.body?.maxRideMinutes || 75);
     const driverShiftLimitMinutes = Number(req.body?.driverShiftLimitMinutes || 480);
@@ -564,6 +688,7 @@ router.post('/ml/routes/optimize', aiAuth, async (req, res) => {
       },
       metrics: {
         optimizedStops: optimized.orderedStops.length,
+        pythonService: false,
       },
       triggeredBy: req.user?.id,
       triggeredByRole: req.user?.role,

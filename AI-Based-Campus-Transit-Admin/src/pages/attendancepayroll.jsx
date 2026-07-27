@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, DollarSign, Download, TrendingUp, RefreshCw, Clock } from "lucide-react";
+import { Calendar, DollarSign, Download, TrendingUp, RefreshCw, Clock, XCircle } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -21,6 +21,9 @@ export default function AttendancePayroll() {
   const [payroll, setPayroll] = useState(null);
   const [driverAttendance, setDriverAttendance] = useState([]);
   const [totalDriversCount, setTotalDriversCount] = useState(0);
+  const [selectedSlip, setSelectedSlip] = useState(null);
+  const [slipLoading, setSlipLoading] = useState(false);
+  const [slipError, setSlipError] = useState('');
 
   const now = new Date();
   const month = now.getMonth() + 1;
@@ -110,6 +113,7 @@ export default function AttendancePayroll() {
       const d = p.driverId;
       const base = Number(d?.baseSalary) || 40000;
       return {
+        driverId: d?._id || '',
         id: d?.code || (d?._id ? String(d._id).slice(-6) : `driver-${index}`),
         driver: d?.name || 'Unknown',
         daysPresent: p.daysPresent ?? 0,
@@ -172,8 +176,92 @@ export default function AttendancePayroll() {
     }
   };
 
+  const viewSlip = async (item) => {
+    setSelectedSlip({ ...item, month, year, payroll: null });
+    setSlipError('');
+    try {
+      setSlipLoading(true);
+      const slip = item.driverId
+        ? await payrollApi.slip({ month, year, driverId: item.driverId })
+        : null;
+
+      if (slip) {
+        setSelectedSlip((current) => ({
+          ...(current || item),
+          ...slip,
+        }));
+      }
+    } catch (e) {
+      setSlipError(e?.message || 'Failed to load salary slip');
+    } finally {
+      setSlipLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {selectedSlip && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6"
+          onClick={() => setSelectedSlip(null)}
+        >
+          <div
+            className="relative w-full max-w-3xl rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedSlip(null)}
+              className="absolute right-3 top-3 rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Close salary slip preview"
+            >
+              <XCircle className="h-6 w-6" />
+            </button>
+
+            <div className="mb-4">
+              <h2 className="text-slate-900">Salary Slip Preview</h2>
+              <p className="text-slate-600 text-sm mt-1">
+                {selectedSlip.monthLabel || new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}
+              </p>
+              {slipLoading && <p className="text-slate-500 text-sm mt-2">Loading real payroll data...</p>}
+              {slipError && <p className="text-red-600 text-sm mt-2">{slipError}</p>}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div>
+                <p className="text-slate-500 text-sm">Driver</p>
+                <p className="text-slate-900">{selectedSlip.driver?.name || selectedSlip.driver}</p>
+                <p className="text-slate-600 text-sm">{selectedSlip.driver?.code || selectedSlip.id}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-sm">Status</p>
+                <p className="text-slate-900">{selectedSlip.payroll?.status || selectedSlip.status || 'pending'}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-sm">Days Present</p>
+                <p className="text-slate-900">{selectedSlip.payroll?.daysPresent ?? selectedSlip.daysPresent}/26</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-sm">Basic Salary</p>
+                <p className="text-slate-900">PKR {Number(selectedSlip.payroll?.basicSalary ?? selectedSlip.driver?.baseSalary ?? 0).toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-sm">TA</p>
+                <p className="text-slate-900">PKR {Number(selectedSlip.payroll?.ta ?? 0).toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 text-sm">DA</p>
+                <p className="text-slate-900">PKR {Number(selectedSlip.payroll?.da ?? 0).toLocaleString()}</p>
+              </div>
+              <div className="md:col-span-2">
+                <p className="text-slate-500 text-sm">Total Salary</p>
+                <p className="text-2xl text-slate-900">PKR {Number(selectedSlip.payroll?.gross ?? 0).toLocaleString()}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -401,10 +489,8 @@ export default function AttendancePayroll() {
                     <button
                       className="text-blue-600 hover:text-blue-700 text-sm"
                       type="button"
-                      onClick={() => {
-                        if (item.payslipUrl) window.open(item.payslipUrl, '_blank');
-                        else window.alert('Payslip not available yet');
-                      }}
+                      onClick={() => viewSlip(item)}
+                      disabled={slipLoading}
                     >
                       View Slip
                     </button>

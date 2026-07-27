@@ -38,6 +38,11 @@ const studentSchema = new mongoose.Schema(
       coordinates: { type: [Number], default: [0, 0] },
     },
     lastLocationUpdatedAt: Date,
+    // Student schedule (opt-out days)
+    schedule: [{
+      date: Date,
+      active: { type: Boolean, default: true }
+    }],
   },
   { timestamps: true }
 );

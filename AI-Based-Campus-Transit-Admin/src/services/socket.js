@@ -85,6 +85,11 @@ class SocketService {
     this.socket?.on('bus:location', callback);
   }
 
+  // Listen for student location updates
+  onStudentLocation(callback) {
+    this.socket?.on('student:location', callback);
+  }
+
   // Listen for bus CRUD
   onBusCreated(callback) {
     this.socket?.on('bus:created', callback);

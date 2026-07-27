@@ -103,6 +103,11 @@ class SocketService {
     this.socket?.on('bus:location', callback);
   }
 
+  // Listen for student location updates
+  onStudentLocation(callback: (data: any) => void): void {
+    this.socket?.on('student:location', callback);
+  }
+
   // Driver: Send location update
   sendLocationUpdate(data: {
     busId: string;
@@ -193,6 +198,23 @@ class SocketService {
   // Fee payment events
   onFeeUpdated(callback: (data: any) => void): void {
     this.socket?.on('fee:updated', callback);
+  }
+
+  // Student status updates for driver
+  onStudentStatusUpdated(callback: (data: any) => void): void {
+    this.socket?.on('student:status:updated', callback);
+  }
+
+  offStudentStatusUpdated(callback?: (data: any) => void): void {
+    this.socket?.off('student:status:updated', callback);
+  }
+
+  onStudentScheduleUpdated(callback: (data: any) => void): void {
+    this.socket?.on('student:schedule:updated', callback);
+  }
+
+  offStudentScheduleUpdated(callback?: (data: any) => void): void {
+    this.socket?.off('student:schedule:updated', callback);
   }
 
   // AI/ML events

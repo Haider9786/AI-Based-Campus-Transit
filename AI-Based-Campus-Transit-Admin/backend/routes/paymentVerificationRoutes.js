@@ -5,6 +5,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
 const FeePayment = require('../models/FeePayment');
+const Route = require('../models/Route');
+const { normalizeStopName } = require('../config/khewalStops');
 
 const router = express.Router();
 
@@ -187,7 +189,7 @@ router.post('/submit', async (req, res) => {
         homeAddress: enrollmentData.homeAddress,
         emergencyContact: enrollmentData.emergencyContact,
         route: enrollmentData.route,
-        stop: enrollmentData.stop,
+        stop: normalizeStopName(enrollmentData.stop),
         status: 'active',
         feeStatus: 'unpaid'
       });
@@ -210,14 +212,31 @@ router.post('/submit', async (req, res) => {
 
     await payment.save();
 
-    // Update student fee status and stop
+    // Find route by name to set defaultRouteId
+    let defaultRouteId = student.defaultRouteId;
+    if (enrollmentData?.route && !student.defaultRouteId) {
+      const route = await Route.findOne({ 
+        $or: [
+          { name: enrollmentData.route },
+          { routeName: enrollmentData.route },
+          { code: enrollmentData.route }
+        ]
+      });
+      if (route) {
+        defaultRouteId = route._id;
+      }
+    }
+
+    // Update student fee status, stop, and route
     await Student.findByIdAndUpdate(student._id, {
       feeStatus: 'pending',
       phone: enrollmentData?.contactNumber || student.phone,
       email: enrollmentData?.email || student.email,
       name: enrollmentData?.fullName || student.name,
       route: enrollmentData?.route || student.route,
-      stop: enrollmentData?.stop || student.stop
+      stop: normalizeStopName(enrollmentData?.stop || student.stop),
+      pickupStop: normalizeStopName(enrollmentData?.stop || student.pickupStop || student.stop),
+      defaultRouteId: defaultRouteId
     });
 
     // Emit real-time update to admins

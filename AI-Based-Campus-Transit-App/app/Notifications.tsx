@@ -24,39 +24,12 @@ interface Notification {
   isNew: boolean;
 }
 
-const mockNotifications: Notification[] = [
-  {
-    id: "1",
-    type: "arrival",
-    title: "Bus Arriving Soon",
-    message: "Route A bus will arrive at Dhudihal in 2 minutes",
-    time: "2 min ago",
-    isNew: true,
-  },
-  {
-    id: "2",
-    type: "delay",
-    title: "Delay Alert",
-    message: "Route C experiencing 5-minute delay due to heavy traffic",
-    time: "15 min ago",
-    isNew: true,
-  },
-  {
-    id: "3",
-    type: "info",
-    title: "Schedule Update",
-    message: "Route B frequency increased during exam week",
-    time: "1 hour ago",
-    isNew: false,
-  },
-];
-
 export function Notifications() {
   const [aiArrival, setAiArrival] = useState(true);
   const [delayAlerts, setDelayAlerts] = useState(true);
   const [routeUpdates, setRouteUpdates] = useState(true);
   const [favoriteRoutes, setFavoriteRoutes] = useState(false);
-  const [liveNotifications, setLiveNotifications] = useState<Notification[]>(mockNotifications);
+  const [liveNotifications, setLiveNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
     const push = (item: Notification) =>
@@ -146,31 +119,39 @@ export function Notifications() {
 
       {/* Recent Notifications */}
       <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>Recent</Text>
-      {liveNotifications.map((notification) => (
-        <Card key={notification.id} style={{ marginBottom: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-            <View
-              style={[
-                styles.iconContainer,
-                { backgroundColor: `${getIconColor(notification.type)}33` },
-              ]}
-            >
-              <Svg width={24} height={24} viewBox="0 0 24 24" stroke={getIconColor(notification.type)} fill="none">
-                <Path d={getIconPath(notification.type)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-              </Svg>
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <Text style={styles.notificationTitle}>{notification.title}</Text>
-                {notification.isNew && <Badge text="New" />}
-              </View>
-              <Text style={styles.notificationMessage}>{notification.message}</Text>
-              <Text style={styles.notificationTime}>{notification.time}</Text>
-            </View>
-          </View>
+      {liveNotifications.length === 0 ? (
+        <Card style={{ alignItems: 'center', padding: 24 }}>
+          <Text style={{ fontSize: 14, color: '#6b7280', textAlign: 'center' }}>
+            No notifications yet. You'll receive real-time alerts when buses arrive, routes are updated, or maintenance is scheduled.
+          </Text>
         </Card>
-      ))}
+      ) : (
+        liveNotifications.map((notification) => (
+          <Card key={notification.id} style={{ marginBottom: 12 }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: `${getIconColor(notification.type)}33` },
+                ]}
+              >
+                <Svg width={24} height={24} viewBox="0 0 24 24" stroke={getIconColor(notification.type)} fill="none">
+                  <Path d={getIconPath(notification.type)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                </Svg>
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                  <Text style={styles.notificationTitle}>{notification.title}</Text>
+                  {notification.isNew && <Badge text="New" />}
+                </View>
+                <Text style={styles.notificationMessage}>{notification.message}</Text>
+                <Text style={styles.notificationTime}>{notification.time}</Text>
+              </View>
+            </View>
+          </Card>
+        ))
+      )}
     </ScrollView>
   );
 }

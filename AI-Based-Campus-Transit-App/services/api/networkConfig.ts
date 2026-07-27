@@ -14,8 +14,8 @@ export function getServerBaseUrl() {
   const inferredHost = inferHostFromExpo();
   if (inferredHost) return `http://${inferredHost}:5000`;
 
-  if (Platform.OS === 'android') return 'http://192.168.1.148:5000';
-  return 'http://127.0.0.1:5000';
+  if (Platform.OS === 'android') return 'http://192.168.100.8:5000';
+  return 'http://192.168.100.8:5000';
 }
 
 export const SERVER_BASE_URL = getServerBaseUrl();

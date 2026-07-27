@@ -19,6 +19,8 @@ import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
 import { SERVER_BASE_URL } from "../services/api/networkConfig";
+import { Colors, Spacing, BorderRadius, Typography, Shadows } from "./constants/design";
+import { normalizeStopName } from "./constants/khewalStops";
 
 interface EnrollmentData {
   fullName: string;
@@ -41,12 +43,11 @@ interface PaymentData {
 export default function EnrollmentScreen() {
   const router = useRouter();
 
-  // Define stops for each route (individual pickup points along main roads)
+  // Define stops for each route (matching routes from livetracking.jsx)
   const routeStops: { [key: string]: string[] } = {
-    Dhudial: ["Mona stop", "Chaknurang stop", "Bhekhri stop", "Ashraf town", "Pindi phattak", "Dhudial"],
-    Balkassar: ["Thoha bhadhur stop", "Mureed stop", "Complex stop", "Odharwal stop", "15chowk stop", "Thesil chowk stop", "Balkassar"],
-    "Mulhal Mughlan": ["Khewal main stop", "Cheetal stop", "Dab stop", "Choachowk stop", "Tatral stop", "Mulhal Mughlan"],
-    "Choa Saidan Shah": []
+    "Pindi Road (GT Road / N-5)": ["Dhudial", "Mona stop", "Chaknurang stop", "Bhekhri stop", "Ashraf town", "Pindi phattak"],
+    "Jehlum Road": ["Mulhal Mughlan", "Saigolabad", "Khewal (A)", "Khewal main stop", "Khewal (B)", "Chattal stop", "Dab stop", "Choa chowk stop", "Tatral stop"],
+    "Talagang Road": ["Balkassar", "Thoha bhadhur stop", "Mureed stop", "Complex stop", "Odharwal stop", "15chowk stop"]
   };
 
   const [formData, setFormData] = useState<EnrollmentData>({
@@ -57,7 +58,7 @@ export default function EnrollmentScreen() {
     email: "",
     contactNumber: "",
     emergencyContact: "",
-    route: "Dhudihal",
+    route: "Pindi Road (GT Road / N-5)",
     stop: "",
   });
 
@@ -71,7 +72,21 @@ export default function EnrollmentScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleInputChange = (field: keyof EnrollmentData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    // Filter input based on field type
+    let filteredValue = value;
+    
+    if (field === 'fullName' || field === 'fatherName') {
+      // Only allow letters and spaces
+      filteredValue = value.replace(/[^a-zA-Z\s]/g, '');
+    } else if (field === 'contactNumber' || field === 'emergencyContact') {
+      // Only allow digits
+      filteredValue = value.replace(/[^0-9]/g, '');
+    } else if (field === 'cnic') {
+      // Allow digits and dashes
+      filteredValue = value.replace(/[^0-9-]/g, '');
+    }
+    
+    setFormData(prev => ({ ...prev, [field]: filteredValue }));
   };
 
   const handleRouteChange = (value: string) => {
@@ -175,7 +190,7 @@ export default function EnrollmentScreen() {
             homeAddress: formData.homeAddress,
             emergencyContact: formData.emergencyContact,
             route: formData.route,
-            stop: formData.stop
+            stop: normalizeStopName(formData.stop)
           }
         })
       });
@@ -376,10 +391,10 @@ export default function EnrollmentScreen() {
           
           {/* Full Name */}
           <Input label="Full Name *" icon="user" value={formData.fullName}
-            onChange={t => handleInputChange("fullName", t)} />
+            onChange={t => handleInputChange("fullName", t)} keyboardType="default" />
 
           <Input label="Father's Name *" icon="users" value={formData.fatherName}
-            onChange={t => handleInputChange("fatherName", t)} />
+            onChange={t => handleInputChange("fatherName", t)} keyboardType="default" />
 
           <Input label="CNIC *" icon="credit-card" value={formData.cnic}
             onChange={t => handleInputChange("cnic", t)} maxLength={15} placeholder="XXXXX-XXXXXXX-X" />
@@ -388,13 +403,13 @@ export default function EnrollmentScreen() {
             onChange={t => handleInputChange("homeAddress", t)} multiline />
 
           <Input label="Email *" icon="mail" value={formData.email}
-            onChange={t => handleInputChange("email", t)} />
+            onChange={t => handleInputChange("email", t)} keyboardType="email-address" />
 
           <Input label="Contact Number *" icon="phone" value={formData.contactNumber}
-            onChange={t => handleInputChange("contactNumber", t)} />
+            onChange={t => handleInputChange("contactNumber", t)} keyboardType="phone-pad" maxLength={11} />
 
           <Input label="Emergency Contact *" icon="phone" value={formData.emergencyContact}
-            onChange={t => handleInputChange("emergencyContact", t)} />
+            onChange={t => handleInputChange("emergencyContact", t)} keyboardType="phone-pad" maxLength={11} />
 
           {/* Route */}
           <Text style={styles.label}>Select Route *</Text>
@@ -403,10 +418,9 @@ export default function EnrollmentScreen() {
               selectedValue={formData.route}
               onValueChange={handleRouteChange}
             >
-              <Picker.Item label="Dhudial" value="Dhudihal" />
-              <Picker.Item label="Balkassar" value="Balkassar" />
-              <Picker.Item label="Mulhal Mughlan" value="Mulhal Mughlan" />
-              <Picker.Item label="Choa Saidan Shah" value="Choa Saidan Shah" />
+              <Picker.Item label="Pindi Road (GT Road / N-5)" value="Pindi Road (GT Road / N-5)" />
+              <Picker.Item label="Jehlum Road" value="Jehlum Road" />
+              <Picker.Item label="Talagang Road" value="Talagang Road" />
             </Picker>
           </View>
 
@@ -486,9 +500,10 @@ export default function EnrollmentScreen() {
             label={`Your ${paymentData.method === 'easypaisa' ? 'Easypaisa' : 'JazzCash'} Account Number *`} 
             icon="credit-card" 
             value={paymentData.transferNumber}
-            onChange={t => setPaymentData(prev => ({ ...prev, transferNumber: t }))} 
+            onChange={t => setPaymentData(prev => ({ ...prev, transferNumber: t.replace(/[^0-9]/g, '') }))} 
             keyboardType="phone-pad"
             placeholder="Enter your account number"
+            maxLength={11}
           />
 
           {/* Receipt Upload */}
@@ -522,7 +537,7 @@ export default function EnrollmentScreen() {
 }
 
 /* Reusable Input */
-function Input({ label, icon, value, onChange, multiline=false, maxLength, placeholder }: any) {
+function Input({ label, icon, value, onChange, multiline=false, maxLength, placeholder, keyboardType }: any) {
   return (
     <View style={styles.inputContainer}>
       <Text style={styles.label}>{label}</Text>
@@ -535,6 +550,7 @@ function Input({ label, icon, value, onChange, multiline=false, maxLength, place
           multiline={multiline}
           maxLength={maxLength}
           placeholder={placeholder}
+          keyboardType={keyboardType || 'default'}
         />
       </View>
     </View>
@@ -542,58 +558,60 @@ function Input({ label, icon, value, onChange, multiline=false, maxLength, place
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  inputContainer: { marginBottom: 16 },
-  label: { fontWeight: "600", marginBottom: 4 },
-  inputWrapper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 8, padding: 8 },
-  input: { flex: 1, marginLeft: 8 },
-  pickerWrapper: { borderWidth: 1, borderRadius: 8, marginBottom: 16 },
-  button: { backgroundColor: "#1D4ED8", padding: 16, borderRadius: 8 },
-  buttonText: { color: "#fff", textAlign: "center", fontWeight: "600" },
-  sectionTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 16, color: "#1f2937" },
-  sectionSubtitle: { fontSize: 14, color: "#64748b", marginBottom: 20, textAlign: "center" },
+  container: { padding: Spacing.lg },
+  inputContainer: { marginBottom: Spacing.lg },
+  label: { fontWeight: Typography.semibold, marginBottom: Spacing.xs, color: Colors.text.primary },
+  inputWrapper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: BorderRadius.md, padding: Spacing.sm, borderColor: Colors.slate[300], backgroundColor: Colors.surface },
+  input: { flex: 1, marginLeft: Spacing.sm, color: Colors.text.primary },
+  pickerWrapper: { borderWidth: 1, borderRadius: BorderRadius.md, marginBottom: Spacing.lg, borderColor: Colors.slate[300], backgroundColor: Colors.surface },
+  button: { backgroundColor: Colors.primary[600], padding: Spacing.lg, borderRadius: BorderRadius.md, ...Shadows.md },
+  buttonText: { color: Colors.text.inverse, textAlign: "center", fontWeight: Typography.semibold, fontSize: Typography.base },
+  sectionTitle: { fontSize: Typography['2xl'], fontWeight: Typography.bold, marginBottom: Spacing.lg, color: Colors.text.primary },
+  sectionSubtitle: { fontSize: Typography.sm, color: Colors.slate[500], marginBottom: Spacing['2xl'], textAlign: "center" },
   paymentAmountCard: { 
-    backgroundColor: "#1D4ED8", 
-    borderRadius: 12, 
-    padding: 20, 
-    marginBottom: 20,
-    alignItems: "center"
+    backgroundColor: Colors.primary[600], 
+    borderRadius: BorderRadius.xl, 
+    padding: Spacing['2xl'], 
+    marginBottom: Spacing['2xl'],
+    alignItems: "center",
+    ...Shadows.lg
   },
-  paymentAmountLabel: { fontSize: 14, color: "white", marginBottom: 4 },
-  paymentAmount: { fontSize: 28, fontWeight: "bold", color: "white", marginBottom: 4 },
-  paymentDescription: { fontSize: 12, color: "rgba(255,255,255,0.8)" },
+  paymentAmountLabel: { fontSize: Typography.sm, color: Colors.text.inverse, marginBottom: Spacing.xs },
+  paymentAmount: { fontSize: Typography['4xl'], fontWeight: Typography.bold, color: Colors.text.inverse, marginBottom: Spacing.xs },
+  paymentDescription: { fontSize: Typography.xs, color: Colors.primary[100] },
   paymentDetailsCard: { 
-    backgroundColor: "#f8fafc", 
+    backgroundColor: Colors.slate[50], 
     borderWidth: 1, 
-    borderColor: "#e5e7eb", 
-    borderRadius: 8, 
-    padding: 16, 
-    marginBottom: 16 
+    borderColor: Colors.slate[200], 
+    borderRadius: BorderRadius.lg, 
+    padding: Spacing.lg, 
+    marginBottom: Spacing.lg,
+    ...Shadows.sm
   },
-  paymentDetailsTitle: { fontSize: 16, fontWeight: "bold", color: "#1f2937", marginBottom: 12 },
-  paymentInfoRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
-  paymentInfoLabel: { fontSize: 14, color: "#6b7280", fontWeight: "500" },
-  paymentInfoValue: { fontSize: 14, color: "#1f2937", fontWeight: "600" },
+  paymentDetailsTitle: { fontSize: Typography.lg, fontWeight: Typography.bold, color: Colors.text.primary, marginBottom: Spacing.md },
+  paymentInfoRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: Spacing.sm },
+  paymentInfoLabel: { fontSize: Typography.sm, color: Colors.slate[500], fontWeight: Typography.medium },
+  paymentInfoValue: { fontSize: Typography.sm, color: Colors.text.primary, fontWeight: Typography.semibold },
   uploadButton: { 
     flexDirection: "row", 
     alignItems: "center", 
     justifyContent: "center", 
-    backgroundColor: "#f3f4f6", 
+    backgroundColor: Colors.slate[100], 
     borderWidth: 1, 
-    borderColor: "#d1d5db", 
-    borderRadius: 8, 
-    padding: 16, 
-    marginBottom: 16 
+    borderColor: Colors.slate[300], 
+    borderRadius: BorderRadius.lg, 
+    padding: Spacing.lg, 
+    marginBottom: Spacing.lg 
   },
-  uploadButtonText: { marginLeft: 8, color: "#374151", fontWeight: "500" },
+  uploadButtonText: { marginLeft: Spacing.sm, color: Colors.slate[700], fontWeight: Typography.medium },
   receiptPreview: { 
-    backgroundColor: "#f9fafb", 
+    backgroundColor: Colors.slate[50], 
     borderWidth: 1, 
-    borderColor: "#e5e7eb", 
-    borderRadius: 8, 
-    padding: 12, 
-    marginBottom: 16 
+    borderColor: Colors.slate[200], 
+    borderRadius: BorderRadius.lg, 
+    padding: Spacing.md, 
+    marginBottom: Spacing.lg 
   },
-  receiptLabel: { fontSize: 14, fontWeight: "600", marginBottom: 8, color: "#374151" },
-  receiptImage: { width: "100%", height: 200, borderRadius: 4, backgroundColor: "#f3f4f6" }
+  receiptLabel: { fontSize: Typography.sm, fontWeight: Typography.semibold, marginBottom: Spacing.sm, color: Colors.slate[700] },
+  receiptImage: { width: "100%", height: 200, borderRadius: BorderRadius.md, backgroundColor: Colors.slate[100] }
 });

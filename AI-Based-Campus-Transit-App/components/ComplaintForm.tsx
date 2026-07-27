@@ -18,6 +18,11 @@ export default function ComplaintForm({ onClose }: ComplaintFormProps) {
   const [description, setDescription] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 
+  const handleDriverNameChange = (value: string) => {
+    // Only allow letters and spaces
+    setDriverName(value.replace(/[^a-zA-Z\s]/g, ''));
+  };
+
   const handleSubmit = async () => {
     if (!category || !description) {
       Alert.alert('Missing Information', 'Please select a category and provide a description.');
@@ -134,7 +139,7 @@ export default function ComplaintForm({ onClose }: ComplaintFormProps) {
               style={styles.input}
               placeholder="Enter driver name"
               value={driverName}
-              onChangeText={setDriverName}
+              onChangeText={handleDriverNameChange}
             />
           </View>
         </View>

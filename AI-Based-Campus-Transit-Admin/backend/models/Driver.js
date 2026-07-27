@@ -15,6 +15,7 @@ const driverSchema = new mongoose.Schema(
     baseSalary: { type: Number, default: 40000 },
     passwordHash: String, // For mobile app authentication
     assignedBusId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bus' },
+    isTracking: { type: Boolean, default: false }, // Whether driver has started tracking
   },
   { timestamps: true }
 );

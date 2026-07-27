@@ -75,4 +75,39 @@ router.post('/requests/:id/actions', auth, async (req, res) => {
   }
 });
 
+// GET /api/maintenance/statistics - get real-time maintenance statistics (last 24 hours only)
+router.get('/statistics', auth, async (req, res) => {
+  try {
+    const twentyFourHoursAgo = new Date();
+    twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
+    
+    // Get active maintenance requests from last 24 hours
+    const activeRequests = await MaintenanceRequest.find({
+      status: { $in: ['pending', 'in-progress'] },
+      createdAt: { $gte: twentyFourHoursAgo }
+    })
+      .populate('busId', 'code status')
+      .sort({ createdAt: -1 });
+    
+    // Get maintenance actions from last 24 hours
+    const recentActions = await MaintenanceAction.find({
+      performedAt: { $gte: twentyFourHoursAgo }
+    }).sort({ performedAt: -1 });
+    
+    // Calculate total cost from last 24 hours
+    const totalCost = recentActions.reduce((sum, a) => sum + (a.cost || 0), 0);
+    
+    res.json({
+      activeRequestsCount: activeRequests.length,
+      recentActionsCount: recentActions.length,
+      totalCostLast24h: totalCost,
+      activeRequests,
+      recentActions
+    });
+  } catch (err) {
+    console.error('Get maintenance statistics error:', err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 module.exports = router;

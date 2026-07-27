@@ -205,6 +205,16 @@ export const telemetryApi = {
   },
 };
 
+// Student Tracking (for admin live map)
+export const studentTrackingApi = {
+  active: () => fetch(`${API_BASE}/api/mobile/active-students`, { headers: authHeaders() }).then(handle),
+};
+
+// Active buses on map (same source as mobile apps)
+export const busesTrackingApi = {
+  active: () => fetch(`${API_BASE}/api/mobile/active-buses`, { headers: authHeaders() }).then(handle),
+};
+
 // Boarding / QR Verification Logs
 export const boardingApi = {
   list: (params = {}) => {
@@ -231,6 +241,7 @@ export const maintenanceApi = {
       headers: authHeaders(),
       body: JSON.stringify(body),
     }).then(handle),
+  getStatistics: () => fetch(`${API_BASE}/api/maintenance/statistics`, { headers: authHeaders() }).then(handle),
 };
 
 // Attendance / Payroll
@@ -240,6 +251,47 @@ export const payrollApi = {
     const qs = new URLSearchParams(params).toString();
     const url = qs ? `${API_BASE}/api/payroll/summary?${qs}` : `${API_BASE}/api/payroll/summary`;
     return fetch(url, { headers: authHeaders() }).then(handle);
+  },
+  slip: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    const url = qs ? `${API_BASE}/api/payroll/slip?${qs}` : `${API_BASE}/api/payroll/slip`;
+    return fetch(url, { headers: authHeaders() })
+      .then(async (res) => {
+        if (res.ok) return handle(res);
+        if (res.status !== 404) return handle(res);
+
+        const summary = await payrollApi.summary(params);
+        const payouts = Array.isArray(summary?.payouts) ? summary.payouts : [];
+        const payout = payouts.find((item) => String(item?.driverId?._id || item?.driverId) === String(params.driverId));
+
+        if (!payout) {
+          throw new Error('Payroll record not found for this driver');
+        }
+
+        const baseSalary = Number(payout.driverId?.baseSalary) || 40000;
+        return {
+          month: summary.month,
+          year: summary.year,
+          monthLabel: new Date(Date.UTC(Number(summary.year), Number(summary.month) - 1, 1)).toLocaleString('default', { month: 'long', year: 'numeric' }),
+          run: summary.run || null,
+          driver: {
+            _id: payout.driverId?._id || params.driverId,
+            code: payout.driverId?.code || '',
+            name: payout.driverId?.name || 'Unknown',
+            phone: payout.driverId?.phone || '',
+            baseSalary,
+          },
+          payroll: {
+            daysPresent: payout.daysPresent ?? 0,
+            basicSalary: baseSalary,
+            ta: payout.ta ?? 0,
+            da: payout.da ?? 0,
+            gross: payout.gross ?? 0,
+            status: payout.status || 'pending',
+            payslipUrl: payout.payslipUrl || '',
+          },
+        };
+      });
   },
   process: (body) =>
     fetch(`${API_BASE}/api/payroll/process`, {

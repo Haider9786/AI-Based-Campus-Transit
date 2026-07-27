@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import Toast from "react-native-toast-message";
-import Svg, { Path } from "react-native-svg";
-import { Ionicons, MaterialIcons, Entypo } from "@expo/vector-icons";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { getServerBaseUrl } from "../services/api/networkConfig";
+import { socketService } from "../services/api/socket";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { normalizeStopName } from "./constants/khewalStops";
 
 interface Student {
   id: string;
@@ -34,95 +36,150 @@ const getStatusStyle = (status: string) => ({
   borderRadius: 5,
 });
 
-export default function StudentLocationMap() {
+export default function StudentLocationMap({ routeId }: { routeId?: string }) {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isConnected, setIsConnected] = useState(false);
 
-  // Fetch students from backend
-  useEffect(() => {
-    const fetchStudents = async () => {
-      try {
-        const SERVER_BASE_URL = getServerBaseUrl();
-        const response = await fetch(`${SERVER_BASE_URL}/api/students`);
-        const data = await response.json();
-        
-        if (data.success && data.students) {
-          // Transform backend student data to match our interface
-          const transformedStudents = data.students.map((student: any) => ({
-            id: student._id,
-            name: student.name,
-            route: student.route || 'Unknown',
-            stop: student.stop || 'Not selected',
-            location: {
-              lat: 32.9366, // Default to University coordinates
-              lng: 72.8644,
-              address: student.homeAddress || 'Unknown address',
-            },
-            stopName: student.stop || 'Not selected',
-            estimatedPickup: "8:00 AM",
-            status: student.paymentVerified ? "waiting" : "opted-out",
-            distance: "0 km",
-          }));
-          setStudents(transformedStudents);
+  // Fetch students from backend for driver's route
+  const fetchStudents = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const SERVER_BASE_URL = getServerBaseUrl();
+      const response = await fetch(`${SERVER_BASE_URL}/api/mobile/driver/route-students`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
         }
-      } catch (error) {
-        console.error('Error fetching students:', error);
-        // Use mock data as fallback
-        setStudents([
-          {
-            id: "1",
-            name: "Sarah Ahmed",
-            route: "Dhudial",
-            stop: "Mona stop",
+      });
+      const data = await response.json();
+      
+      if (data.success && data.students) {
+        let mapStudents: any[] = [];
+        const activeRouteId = routeId || data.routeId;
+        if (activeRouteId) {
+          try {
+            const mapResponse = await fetch(`${SERVER_BASE_URL}/api/mobile/active-students/${activeRouteId}`);
+            const mapData = await mapResponse.json();
+            if (mapData.success) {
+              mapStudents = mapData.students || [];
+            }
+          } catch (mapError) {
+            console.error('[StudentLocationMap] Error fetching map students:', mapError);
+          }
+        }
+
+        const mapById = new Map(mapStudents.map((student: any) => [student.id, student]));
+
+        const transformedStudents = data.students.map((student: any) => {
+          const studentId = student._id || student.id;
+          const mapStudent = mapById.get(studentId);
+          return {
+            id: studentId,
+            name: student.name,
+            route: student.routeId || 'Unknown',
+            stop: normalizeStopName(student.stop || 'Not selected'),
             location: {
-              lat: 33.6844,
-              lng: 73.0479,
-              address: "House 42, Street 5, Dhudihal",
+              lat: mapStudent?.lat ?? 32.935206,
+              lng: mapStudent?.lng ?? 72.861213,
+              address: student.address || 'Unknown address',
             },
-            stopName: "Mona stop",
-            estimatedPickup: "8:15 AM",
-            status: "waiting",
-            distance: "2.3 km",
-          },
-          {
-            id: "2",
-            name: "Ali Hassan",
-            route: "Balkassar",
-            stop: "Thoha bhadhur stop",
-            location: {
-              lat: 33.6912,
-              lng: 73.0523,
-              address: "Street 12, Balkassar",
-            },
-            stopName: "Thoha bhadhur stop",
-            estimatedPickup: "8:20 AM",
-            status: "waiting",
-            distance: "3.1 km",
-          },
-          {
-            id: "3",
-            name: "Fatima Khan",
-            route: "Mulhal Mughlan",
-            stop: "Khewal main stop",
-            location: {
-              lat: 33.6801,
-              lng: 73.0445,
-              address: "Lane 3, Khewal Area",
-            },
-            stopName: "Khewal main stop",
-            estimatedPickup: "8:25 AM",
-            status: "waiting",
-            distance: "4.5 km",
-          },
-        ]);
-      } finally {
-        setLoading(false);
+            stopName: normalizeStopName(student.stop || 'Not selected'),
+            estimatedPickup: "Not available",
+            status: student.status || "waiting",
+            distance: mapStudent ? "Live" : "Not available",
+          };
+        });
+        setStudents(transformedStudents);
+      } else {
+        setStudents([]);
+      }
+    } catch (error) {
+      console.error('Error fetching students:', error);
+      setStudents([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [routeId]);
+
+  // Initial fetch
+  useEffect(() => {
+    fetchStudents();
+    
+    // Auto-refresh every 30 seconds to catch any missed updates
+    const refreshInterval = setInterval(() => {
+      fetchStudents();
+    }, 30000);
+    
+    return () => clearInterval(refreshInterval);
+  }, [fetchStudents]);
+
+  // Socket connection for real-time updates
+  useEffect(() => {
+    const setupSocket = async () => {
+      try {
+        const token = await AsyncStorage.getItem('token');
+        if (!token) return;
+
+        // Get user info from token
+        const userType = 'driver';
+        const userId = await AsyncStorage.getItem('userId');
+        
+        if (userId) {
+          await socketService.connect(userType, userId);
+          setIsConnected(socketService.isConnected);
+          console.log('[StudentLocationMap] Socket connected');
+        }
+      } catch (err) {
+        console.error('[StudentLocationMap] Socket connection error:', err);
       }
     };
 
-    fetchStudents();
+    setupSocket();
+
+    return () => {
+      socketService.off('student:status:updated');
+      socketService.off('student:schedule:updated');
+    };
   }, []);
+
+  // Listen for real-time student status updates
+  useEffect(() => {
+    if (!isConnected) return;
+
+    // Listen for student boarding updates (QR scan)
+    socketService.onStudentStatusUpdated((data) => {
+      console.log('[StudentLocationMap] Student status updated:', data);
+      if (data.studentId && data.status) {
+        setStudents((prev) => 
+          prev.map((s) => 
+            s.id === data.studentId.toString() 
+              ? { ...s, status: data.status } 
+              : s
+          )
+        );
+      }
+    });
+
+    // Listen for student schedule updates (opt-out)
+    socketService.onStudentScheduleUpdated((data) => {
+      console.log('[StudentLocationMap] Student schedule updated:', data);
+      if (data.studentId && data.optedOutDays?.length > 0) {
+        setStudents((prev) => 
+          prev.map((s) => 
+            s.id === data.studentId.toString() 
+              ? { ...s, status: 'opted-out' } 
+              : s
+          )
+        );
+      }
+    });
+
+    return () => {
+      socketService.off('student:status:updated');
+      socketService.off('student:schedule:updated');
+    };
+  }, [isConnected]);
 
   const handleNavigate = (student: Student) => {
     Toast.show({
@@ -152,10 +209,17 @@ export default function StudentLocationMap() {
   const optedout = students.filter((s) => s.status === "opted-out");
 
   return (
-    <ScrollView style={{ padding: 16 }}>
+    <ScrollView style={{ padding: 16, paddingBottom: 100 }}>
 
-      <Text style={styles.heading}>Student Locations</Text>
-      <Text style={styles.subtext}>Live tracking of students</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View>
+          <Text style={styles.heading}>Student Locations</Text>
+          <Text style={styles.subtext}>Live tracking of students</Text>
+        </View>
+        <TouchableOpacity onPress={fetchStudents} disabled={loading}>
+          <Ionicons name="refresh" size={24} color={loading ? '#94a3b8' : '#2563eb'} />
+        </TouchableOpacity>
+      </View>
 
       {loading ? (
         <View style={{ padding: 40, alignItems: 'center' }}>
@@ -185,24 +249,18 @@ export default function StudentLocationMap() {
             </View>
           </View>
 
-          {/* MAP MOCKUP */}
-          <View style={styles.mapContainer}>
-            <Svg height="100%" width="100%" viewBox="0 0 400 300">
-              <Path d="M 0 100 L 400 100" stroke="#aaa" strokeWidth="2" strokeDasharray="10,5" />
-              <Path d="M 0 200 L 400 200" stroke="#aaa" strokeWidth="2" strokeDasharray="10,5" />
-              <Path d="M 150 0 L 150 300" stroke="#aaa" strokeWidth="2" strokeDasharray="10,5" />
-              <Path d="M 300 0 L 300 300" stroke="#aaa" strokeWidth="2" strokeDasharray="10,5" />
-            </Svg>
-
-            {/* Bus marker */}
-            <View style={styles.busMarker}>
-              <Entypo name="bus" size={28} color="white" />
-              <Text style={styles.busText}>Your Bus</Text>
-            </View>
-          </View>
-
           {/* Student List */}
           <Text style={styles.listTitle}>All Students</Text>
+
+          {students.length === 0 && !loading && (
+            <View style={styles.emptyCard}>
+              <Ionicons name="calendar-outline" size={40} color="#94a3b8" />
+              <Text style={styles.emptyText}>No students for today</Text>
+              <Text style={styles.emptySubtext}>
+                Students must toggle ON in their Schedule tab to appear here
+              </Text>
+            </View>
+          )}
 
           {students.map((student) => (
             <TouchableOpacity
@@ -291,28 +349,6 @@ const styles = StyleSheet.create({
   statNumber: { fontSize: 20, fontWeight: "700", marginTop: 4 },
   statLabel: { fontSize: 12, color: "#666" },
 
-  mapContainer: {
-    height: 200,
-    backgroundColor: "#e0e7ff",
-    marginVertical: 12,
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  busMarker: {
-    position: "absolute",
-    top: "45%",
-    left: "45%",
-    backgroundColor: "green",
-    padding: 10,
-    borderRadius: 50,
-    alignItems: "center",
-  },
-  busText: {
-    marginTop: 4,
-    color: "white",
-    fontSize: 10,
-  },
-
   listTitle: { fontSize: 16, fontWeight: "700", marginTop: 10, marginBottom: 8 },
 
   studentCard: {
@@ -356,5 +392,27 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 8,
     alignItems: "center",
+  },
+
+  emptyCard: {
+    backgroundColor: "#f8fafc",
+    padding: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    marginVertical: 16,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  emptyText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#64748b",
+    marginTop: 12,
+  },
+  emptySubtext: {
+    fontSize: 13,
+    color: "#94a3b8",
+    marginTop: 6,
+    textAlign: "center",
   },
 });

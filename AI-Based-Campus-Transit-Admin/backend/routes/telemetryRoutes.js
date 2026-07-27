@@ -27,11 +27,22 @@ router.get('/latest', auth, async (req, res) => {
         .populate('driverId', 'code name phone')
         .sort({ effectiveFrom: -1 });
 
-      // Only include buses with active assignments
-      if (assignment) {
+      // Only include buses with assigned routes
+      if (assignment && assignment.routeId) {
+        // Use telemetry location if available, otherwise fall back to bus.lastLocation
+        const location = telemetry?.location || bus.lastLocation;
+        const recordedAt = telemetry?.recordedAt || bus.updatedAt;
+        
         items.push({
           bus,
-          telemetry,
+          telemetry: telemetry ? {
+            ...telemetry,
+            location: location,
+            recordedAt: recordedAt,
+          } : location ? {
+            location: location,
+            recordedAt: recordedAt,
+          } : null,
           assignment,
         });
       }

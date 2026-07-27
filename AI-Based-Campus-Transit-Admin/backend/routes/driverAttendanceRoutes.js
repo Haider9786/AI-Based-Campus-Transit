@@ -109,6 +109,8 @@ router.post('/start-trip', mobileAuth, async (req, res) => {
     attendance.tripStartAt = new Date();
     await attendance.save();
 
+    await Driver.findByIdAndUpdate(driverId, { isTracking: true });
+
     // Update today's trip status to ongoing
     const Trip = require('../models/Trip');
     const todayLocal = new Date();
@@ -175,6 +177,8 @@ router.post('/end-trip', mobileAuth, async (req, res) => {
 
     attendance.tripEndAt = new Date();
     await attendance.save();
+
+    await Driver.findByIdAndUpdate(driverId, { isTracking: false });
 
     // Update today's trip status to completed and add mileage
     const Trip = require('../models/Trip');

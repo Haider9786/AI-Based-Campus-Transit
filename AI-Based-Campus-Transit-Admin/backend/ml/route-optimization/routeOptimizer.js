@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { getTrafficMatrix } = require('../common/trafficMatrix');
+const { normalizeStopName } = require('../../config/khewalStops');
 
 function greedySolve(stops, matrix) {
   const n = stops.length;
@@ -46,7 +47,12 @@ function runPythonOrtools(input) {
 }
 
 async function optimizeRoutePlan(stops, options = {}) {
-  const matrix = await getTrafficMatrix(stops);
+  const normalizedStops = stops.map((stop) => ({
+    ...stop,
+    stopName: normalizeStopName(stop.stopName || stop.name),
+  }));
+
+  const matrix = await getTrafficMatrix(normalizedStops);
   const payload = {
     durations: matrix.durations,
     distances: matrix.distances,
@@ -67,7 +73,7 @@ async function optimizeRoutePlan(stops, options = {}) {
     order = greedySolve(stops, matrix);
   }
 
-  const orderedStops = order.map((idx) => stops[idx]).filter(Boolean);
+  const orderedStops = order.map((idx) => normalizedStops[idx]).filter(Boolean);
   const estimatedTotalMinutes = order.reduce((acc, current, idx) => {
     if (idx === 0) return 0;
     return acc + (matrix.durations[order[idx - 1]][current] || 0);

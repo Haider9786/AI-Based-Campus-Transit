@@ -22,6 +22,7 @@ import { StudentProfile } from "./StudentProfile";
 import { socketService } from "../services/api/socket";
 import ProfileHeader from "../components/ProfileHeader";
 import ComplaintForm from "../components/ComplaintForm";
+import { Colors, Spacing, BorderRadius, Typography, Shadows } from "./constants/design";
 
 type TabType = "routes" | "profile" | "enrollment" | "tracker" | "notifications" | "schedule";
 
@@ -106,11 +107,26 @@ export default function StudentDashboard({ user, onLogout }: StudentDashboardPro
       }
 
       setIsTracking(true);
-      const interval = setInterval(async () => {
+
+      // Helper to send location
+      const sendLocation = async () => {
         try {
-          const location = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Balanced,
-          });
+          let location = null;
+
+          // Try current position first
+          try {
+            location = await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            });
+          } catch (currentErr) {
+            // Fallback: try last known position
+            console.log('[Student] getCurrentPosition failed, trying last known position...');
+            location = await Location.getLastKnownPositionAsync();
+            if (!location) {
+              console.log('[Student] No last known position available');
+              return;
+            }
+          }
 
           const lat = location.coords.latitude;
           const lng = location.coords.longitude;
@@ -130,12 +146,17 @@ export default function StudentDashboard({ user, onLogout }: StudentDashboardPro
               },
             }),
           });
+          console.log('[Student] Location sent:', lat, lng);
         } catch (err) {
           console.error('[Student] Error sending location:', err);
           // Don't stop tracking on individual errors, just log them
         }
-      }, 10000); // Update every 10 seconds
+      };
 
+      // Send immediately on start so student appears right away
+      sendLocation();
+
+      const interval = setInterval(sendLocation, 10000); // Update every 10 seconds
       setTrackingInterval(interval);
     } catch (err) {
       console.error('[Student] Error starting location tracking:', err);
@@ -531,28 +552,31 @@ function NavButton({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: Colors.background,
   },
 
   header: {
-    backgroundColor: "#2563eb",
-    paddingVertical: 20,
-    // marginVertical:10,
+    backgroundColor: Colors.primary[600],
+    paddingVertical: Spacing.xl,
     alignItems: "center",
-    elevation: 10,
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
 
   headerTitle: {
-    color: "white",
-    fontSize: 20,
-    paddingTop: 10,
-    fontWeight: "bold",
+    color: Colors.text.inverse,
+    fontSize: Typography.xl,
+    paddingTop: Spacing.sm,
+    fontWeight: Typography.semibold,
   },
 
   headerSubtitle: {
-    color: "#dbeafe",
-    fontSize: 12,
-    marginTop: 4,
+    color: Colors.primary[100],
+    fontSize: Typography.xs,
+    marginTop: Spacing.xs,
   },
 
   bottomNav: {
@@ -561,14 +585,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 70,
-    backgroundColor: "white",
+    backgroundColor: Colors.surface,
     borderTopWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: Colors.slate[200],
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "center",
-    elevation: 15,
-    paddingBottom: 25
+    elevation: 8,
+    paddingBottom: 25,
+    ...Shadows.lg,
   },
 
   modalOverlay: {
@@ -583,31 +608,28 @@ const styles = StyleSheet.create({
     zIndex: 2000,
   },
   modalContainer: {
-    backgroundColor: "white",
-    borderRadius: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.xl,
     width: "90%",
     height: "85%",
     minHeight: 500,
     overflow: "hidden",
-    elevation: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    elevation: 8,
+    ...Shadows.xl,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 16,
+    padding: Spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-    backgroundColor: "#f8fafc",
+    borderBottomColor: Colors.slate[200],
+    backgroundColor: Colors.slate[50],
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#1e293b",
+    fontSize: Typography.lg,
+    fontWeight: Typography.semibold,
+    color: Colors.text.primary,
   },
   modalContent: {
     flex: 1,
@@ -620,8 +642,8 @@ const styles = StyleSheet.create({
   },
 
   navLabel: {
-    fontSize: 10,
-    marginTop: 2,
+    fontSize: Typography.xs,
+    marginTop: Spacing.xs,
   },
 
   greenDot: {
@@ -630,7 +652,7 @@ const styles = StyleSheet.create({
     right: 12,
     width: 10,
     height: 10,
-    backgroundColor: "green",
-    borderRadius: 10,
+    backgroundColor: Colors.success,
+    borderRadius: BorderRadius.full,
   },
 });

@@ -8,6 +8,11 @@ import { SERVER_BASE_URL } from '../services/api/networkConfig';
 // Google Maps API key
 const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
+// Helper to safely encode JSON for WebView injection
+const encodeForWebView = (data: any): string => {
+  return JSON.stringify(data).replace(/'/g, "\\'").replace(/\\"/g, '\\\\"');
+};
+
 interface Bus {
   id: string;
   number: string;
@@ -51,6 +56,8 @@ const stopCoordinates: { [key: string]: { lat: number; lng: number } } = {
   // ── ROUTE 2: TALAGANG / SOHAWA ROAD (towards Mulhal Mughlan) ──
   'Mulhal Mughlan':   { lat: 33.00165926217707, lng: 73.14866436474296 },
   'Khewal main stop': { lat: 32.89541269522301, lng: 72.96189816370095 },
+  'Khewal (A)':       { lat: 32.89276222222222, lng: 72.9512 },
+  'Khewal (B)':       { lat: 32.89713888888889, lng: 72.96813888888889 },
   'Chattal stop':     { lat: 32.892765746917625, lng: 72.92953072501766 },
   'Dab stop':         { lat: 32.90112856621046, lng: 72.88509455427055 },
   'Choa chowk stop':  { lat: 32.9102423231137, lng: 72.87354630957736 },
@@ -99,10 +106,48 @@ const routeDefinitions = [
   },
 ];
 
-export default function BusMap({ height = 300, routeId }: { height?: number; routeId?: string }) {
+export default function BusMap({ height = 300, routeId, students: propStudents, assignedBusId, showBuses = true }: { height?: number; routeId?: string; students?: Student[]; assignedBusId?: string; showBuses?: boolean }) {
+  console.log('[BusMap] Component mounting with props:', { height, routeId, propStudents, assignedBusId, showBuses });
   const [loading, setLoading] = useState(true);
   const [buses, setBuses] = useState<Bus[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
+  const [mapReady, setMapReady] = useState(false);
+  const webViewRef = useRef<WebView>(null);
+
+  console.log('[BusMap] Component rendered with buses:', buses.length, 'students:', students.length);
+  console.log('[BusMap] Buses data:', JSON.stringify(buses));
+  console.log('[BusMap] Students data:', JSON.stringify(students));
+
+  // Merge propStudents from useRealtime with local students state
+  useEffect(() => {
+    console.log('[BusMap] propStudents received:', propStudents);
+    if (propStudents && propStudents.length > 0) {
+      const mergedStudents = propStudents.map((s: any) => ({
+        id: s._id || s.id,
+        name: s.name,
+        code: s.code,
+        rollNo: s.rollNo,
+        routeId: s.defaultRouteId || s.routeId,
+        lat: s.lastLocation?.coordinates?.[1] || s.lat,
+        lng: s.lastLocation?.coordinates?.[0] || s.lng,
+        lastLocationUpdatedAt: s.lastLocationUpdatedAt,
+      }));
+      console.log('[BusMap] Merged students:', mergedStudents);
+      setStudents(mergedStudents);
+    } else {
+      console.log('[BusMap] No propStudents to merge, keeping existing students');
+    }
+  }, [propStudents]);
+
+  // Log students state changes
+  useEffect(() => {
+    console.log('[BusMap] students state updated:', students);
+  }, [students]);
+
+  // Log mapReady state changes
+  useEffect(() => {
+    console.log('[BusMap] mapReady state changed:', mapReady);
+  }, [mapReady]);
 
   // Log API key on mount
   useEffect(() => {
@@ -111,16 +156,28 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
   }, [routeId]);
 
   useEffect(() => {
-    // Fetch active buses on load
+    // Fetch active buses on load (only if showBuses is true)
     const fetchActiveBuses = async () => {
+      if (!showBuses) {
+        console.log('[BusMap] showBuses is false, skipping bus fetch');
+        setLoading(false);
+        return;
+      }
       try {
-        console.log('[BusMap] Fetching active buses...');
+        console.log('[BusMap] Fetching active buses from:', `${SERVER_BASE_URL}/api/mobile/active-buses`);
         const response = await fetch(`${SERVER_BASE_URL}/api/mobile/active-buses`);
+        console.log('[BusMap] Response status:', response.status);
         const data = await response.json();
-        console.log('[BusMap] Active buses response:', data);
+        console.log('[BusMap] Active buses response:', JSON.stringify(data));
         if (data.success) {
-          console.log('[BusMap] Setting buses:', data.buses);
-          setBuses(data.buses);
+          console.log('[BusMap] Total buses received:', data.buses?.length);
+          console.log('[BusMap] Buses data:', JSON.stringify(data.buses));
+          // Filter to only show assigned bus if assignedBusId is provided
+          const filteredBuses = assignedBusId 
+            ? data.buses.filter((b: any) => b.id === assignedBusId)
+            : data.buses;
+          console.log('[BusMap] Filtered buses count:', filteredBuses.length);
+          setBuses(filteredBuses);
         } else {
           console.error('[BusMap] API returned success=false');
         }
@@ -144,8 +201,35 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
         console.log('[BusMap] Active students response:', data);
         if (data.success) {
           console.log('[BusMap] Raw students data:', data.students);
-          console.log('[BusMap] Students with location:', data.students.filter((s: any) => s.lat && s.lng));
-          setStudents(data.students);
+          setStudents((prev) => {
+            const merged = new Map<string, Student>();
+            (data.students || []).forEach((student: Student) => {
+              merged.set(student.id, student);
+            });
+            (propStudents || []).forEach((student: any) => {
+              const id = student.id || student._id;
+              if (!id) return;
+              const existing = merged.get(id);
+              const lat = student.lastLocation?.coordinates?.[1] ?? student.lat ?? existing?.lat ?? null;
+              const lng = student.lastLocation?.coordinates?.[0] ?? student.lng ?? existing?.lng ?? null;
+              merged.set(id, {
+                id,
+                name: student.name || existing?.name || 'Student',
+                code: student.code || existing?.code || '',
+                rollNo: student.rollNo || existing?.rollNo || '',
+                routeId: student.defaultRouteId || student.routeId || existing?.routeId || '',
+                lat,
+                lng,
+                lastLocationUpdatedAt: student.lastLocationUpdatedAt || existing?.lastLocationUpdatedAt || null,
+              });
+            });
+            prev.forEach((student) => {
+              if (!merged.has(student.id) && student.lat && student.lng) {
+                merged.set(student.id, student);
+              }
+            });
+            return Array.from(merged.values()).filter((student) => student.lat != null && student.lng != null);
+          });
         } else {
           console.error('[BusMap] API returned success=false for students');
         }
@@ -157,67 +241,69 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
     fetchActiveBuses();
     fetchActiveStudents();
 
-    // Listen for location updates
-    socketService.onBusLocation((data: any) => {
-      console.log('[BusMap] Received bus location update:', data);
-      console.log('[BusMap] Current buses count:', buses.length);
-      setBuses((prev) => {
-        const existingIndex = prev.findIndex((bus) => bus.id === data.busId);
-        if (existingIndex >= 0) {
-          // Update existing bus
-          const updated = [...prev];
-          updated[existingIndex] = {
-            ...updated[existingIndex],
-            lat: data.lat,
-            lng: data.lng,
-            location: `${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}`,
-          };
-          console.log('[BusMap] Updated bus location:', updated[existingIndex]);
-          return updated;
-        } else {
-          // Add new bus (if it's an active trip) - fetch full details
-          console.log('[BusMap] New bus detected, fetching details:', data.busId);
-          fetch(`${SERVER_BASE_URL}/api/mobile/active-buses`)
-            .then(res => res.json())
-            .then(response => {
-              if (response.success) {
-                const busDetails = response.buses.find((b: any) => b.id === data.busId);
-                if (busDetails) {
-                  console.log('[BusMap] Found bus details, updating:', busDetails);
-                  setBuses((prev) => {
-                    return prev.map((bus) => {
-                      if (bus.id === data.busId) {
-                        return {
-                          ...busDetails,
-                          lat: data.lat,
-                          lng: data.lng,
-                          location: `${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}`,
-                        };
-                      }
-                      return bus;
+    // Listen for location updates (only if showBuses is true)
+    if (showBuses) {
+      socketService.onBusLocation((data: any) => {
+        console.log('[BusMap] Received bus location update:', data);
+        console.log('[BusMap] Current buses count:', buses.length);
+        setBuses((prev) => {
+          const existingIndex = prev.findIndex((bus) => bus.id === data.busId);
+          if (existingIndex >= 0) {
+            // Update existing bus
+            const updated = [...prev];
+            updated[existingIndex] = {
+              ...updated[existingIndex],
+              lat: data.lat,
+              lng: data.lng,
+              location: `${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}`,
+            };
+            console.log('[BusMap] Updated bus location:', updated[existingIndex]);
+            return updated;
+          } else {
+            // Add new bus (if it's an active trip) - fetch full details
+            console.log('[BusMap] New bus detected, fetching details:', data.busId);
+            fetch(`${SERVER_BASE_URL}/api/mobile/active-buses`)
+              .then(res => res.json())
+              .then(response => {
+                if (response.success) {
+                  const busDetails = response.buses.find((b: any) => b.id === data.busId);
+                  if (busDetails) {
+                    console.log('[BusMap] Found bus details, updating:', busDetails);
+                    setBuses((prev) => {
+                      return prev.map((bus) => {
+                        if (bus.id === data.busId) {
+                          return {
+                            ...busDetails,
+                            lat: data.lat,
+                            lng: data.lng,
+                            location: `${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}`,
+                          };
+                        }
+                        return bus;
+                      });
                     });
-                  });
+                  }
                 }
-              }
-            })
-            .catch(err => console.error('[BusMap] Error fetching bus details:', err));
-          // Add temporarily with basic info
-          return [...prev, {
-            id: data.busId,
-            number: 'Loading...',
-            route: 'Loading...',
-            driver: 'Loading...',
-            phone: 'N/A',
-            location: `${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}`,
-            eta: new Date().toLocaleTimeString(),
-            passengers: '0',
-            status: 'on-route',
-            lat: data.lat,
-            lng: data.lng,
-          }];
-        }
+              })
+              .catch(err => console.error('[BusMap] Error fetching bus details:', err));
+            // Add temporarily with basic info
+            return [...prev, {
+              id: data.busId,
+              number: 'Loading...',
+              route: 'Loading...',
+              driver: 'Loading...',
+              phone: 'N/A',
+              location: `${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}`,
+              eta: new Date().toLocaleTimeString(),
+              passengers: '0',
+              status: 'on-route',
+              lat: data.lat,
+              lng: data.lng,
+            }];
+          }
+        });
       });
-    });
+    }
 
     // Listen for bus removal when trip ends
     socketService.on('bus:removed', (data: any) => {
@@ -235,6 +321,17 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
       console.log('[BusMap] Assignment deleted, reloading buses');
       fetchActiveBuses();
     });
+
+    const refreshMapData = () => {
+      fetchActiveBuses();
+      fetchActiveStudents();
+    };
+
+    socketService.on('trip:started', refreshMapData);
+    socketService.on('trip:ended', refreshMapData);
+    socketService.on('student:schedule:updated', refreshMapData);
+
+    const refreshInterval = setInterval(refreshMapData, 30000);
 
     // Listen for student location updates
     socketService.on('student:location', (data: any) => {
@@ -292,13 +389,75 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
     });
 
     return () => {
+      clearInterval(refreshInterval);
       socketService.off('bus:location');
       socketService.off('student:location');
       socketService.off('bus:removed');
       socketService.off('assignment:created');
       socketService.off('assignment:deleted');
+      socketService.off('trip:started');
+      socketService.off('trip:ended');
+      socketService.off('student:schedule:updated');
     };
-  }, [routeId]);
+  }, [routeId, showBuses, assignedBusId, propStudents]);
+
+  // Store pending markers to inject when map is ready
+  const pendingBusesRef = useRef<Bus[]>([]);
+  const pendingStudentsRef = useRef<Student[]>([]);
+
+  // Inject bus marker updates into WebView without reloading
+  useEffect(() => {
+    if (buses.length > 0) {
+      const validBuses = buses.filter((b) => b.lat != null && b.lng != null);
+      pendingBusesRef.current = validBuses;
+      if (webViewRef.current && mapReady) {
+        console.log('[BusMap] Injecting bus markers:', validBuses.length, 'buses');
+        const busDataJson = encodeForWebView(validBuses);
+        webViewRef.current.injectJavaScript(
+          `window.updateBusMarkers('${busDataJson}'); true;`
+        );
+      } else {
+        console.log('[BusMap] Storing pending bus markers:', validBuses.length, 'mapReady:', mapReady);
+      }
+    }
+  }, [buses, mapReady]);
+
+  // Inject student marker updates into WebView without reloading
+  useEffect(() => {
+    if (students.length > 0) {
+      const validStudents = students.filter((s) => s.lat != null && s.lng != null);
+      pendingStudentsRef.current = validStudents;
+      if (webViewRef.current && mapReady) {
+        console.log('[BusMap] Injecting student markers:', validStudents.length, 'students');
+        const studentDataJson = encodeForWebView(validStudents);
+        webViewRef.current.injectJavaScript(
+          `window.updateStudentMarkers('${studentDataJson}'); true;`
+        );
+      } else {
+        console.log('[BusMap] Storing pending student markers:', validStudents.length, 'mapReady:', mapReady);
+      }
+    }
+  }, [students, mapReady]);
+
+  // Inject pending markers when map becomes ready
+  useEffect(() => {
+    if (mapReady && webViewRef.current) {
+      if (pendingBusesRef.current.length > 0) {
+        console.log('[BusMap] Injecting pending bus markers:', pendingBusesRef.current.length);
+        const busDataJson = encodeForWebView(pendingBusesRef.current);
+        webViewRef.current.injectJavaScript(
+          `window.updateBusMarkers('${busDataJson}'); true;`
+        );
+      }
+      if (pendingStudentsRef.current.length > 0) {
+        console.log('[BusMap] Injecting pending student markers:', pendingStudentsRef.current.length);
+        const studentDataJson = encodeForWebView(pendingStudentsRef.current);
+        webViewRef.current.injectJavaScript(
+          `window.updateStudentMarkers('${studentDataJson}'); true;`
+        );
+      }
+    }
+  }, [mapReady]);
 
   const activeCount = buses.filter((b) => b.status === 'on-route').length;
   const delayedCount = buses.filter((b) => b.status === 'delayed').length;
@@ -306,12 +465,6 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
   // Build JSON strings for injection into the HTML
   const stopsJSON = JSON.stringify(stopCoordinates);
   const routesJSON = JSON.stringify(routeDefinitions);
-  const busesJSON = JSON.stringify(
-    buses.filter((b) => b.lat != null && b.lng != null)
-  );
-  const studentsJSON = JSON.stringify(
-    students.filter((s) => s.lat != null && s.lng != null)
-  );
 
   const generateMapHTML = useCallback(() => {
     return `<!DOCTYPE html>
@@ -347,8 +500,8 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
     // Data injected from React Native
     var STOP_COORDS   = ${stopsJSON};
     var ROUTE_DEFS    = ${routesJSON};
-    var ACTIVE_BUSES  = ${busesJSON};
-    var ACTIVE_STUDENTS = ${studentsJSON};
+    var ACTIVE_BUSES  = [];
+    var ACTIVE_STUDENTS = [];
     var API_KEY       = "${GOOGLE_MAPS_API_KEY}";
 
     var map;
@@ -364,21 +517,22 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
     }
 
     function initMap() {
+      console.log('[Map] initMap called');
       map = new google.maps.Map(document.getElementById('map'), {
-        center: { lat: 32.9351, lng: 72.8614 },
-        zoom: 12,
+        center: { lat: 32.935, lng: 72.861 },
+        zoom: 14,
         mapTypeId: 'roadmap',
         disableDefaultUI: false,
         zoomControl: true,
         mapTypeControl: false,
         streetViewControl: false,
-        fullscreenControl: true,
-        gestureHandling: 'greedy',
-        styles: [
-          { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
-          { featureType: 'transit', stylers: [{ visibility: 'off' }] }
-        ]
+        fullscreenControl: false
       });
+
+      // Notify React Native that map is ready
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'mapReady' }));
+      }
 
       directionsService = new google.maps.DirectionsService();
 
@@ -450,11 +604,14 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
       Object.keys(STOP_COORDS).forEach(function(name) {
         var coords     = STOP_COORDS[name];
         var isUni      = name === 'University of Chakwal';
+        var isKhewalMain = name === 'Khewal main stop';
+        var isKhewalAlias = name === 'Khewal (A)' || name === 'Khewal (B)';
         var isTerminus = ['Dhudial', 'Balkassar', 'Mulhal Mughlan'].indexOf(name) !== -1;
 
-        var color  = isUni ? '#f59e0b' : isTerminus ? '#ef4444' : '#10b981';
-        var scale  = isUni ? 11 : isTerminus ? 9 : 7;
-        var labelTxt = isUni ? 'U' : isTerminus ? 'T' : '';
+        var color  = isUni ? '#f59e0b' : isKhewalMain ? '#f59e0b' : isKhewalAlias ? (name === 'Khewal (A)' ? '#8b5cf6' : '#14b8a6') : isTerminus ? '#ef4444' : '#10b981';
+        var scale  = isUni ? 11 : isKhewalMain ? 13 : isKhewalAlias ? 6 : isTerminus ? 9 : 7;
+        var labelTxt = isUni ? 'U' : isKhewalMain ? 'K' : isKhewalAlias ? (name === 'Khewal (A)' ? 'A' : 'B') : isTerminus ? 'T' : '';
+        var zIndex = isUni ? 100 : isKhewalMain ? 95 : isKhewalAlias ? 70 : isTerminus ? 80 : 50;
 
         var markerOpts = {
           position: { lat: coords.lat, lng: coords.lng },
@@ -468,7 +625,7 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
             strokeColor: '#ffffff',
             strokeWeight: 2
           },
-          zIndex: isUni ? 100 : isTerminus ? 80 : 50
+          zIndex: zIndex
         };
 
         if (labelTxt) {
@@ -486,6 +643,8 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
           content: '<div style="font-family:sans-serif;padding:4px 8px;">'
             + '<strong style="font-size:13px;">' + name + '</strong>'
             + (isUni ? '<br><span style="color:#666;font-size:11px;">Main Campus</span>' : '')
+            + (isKhewalMain ? '<br><span style="color:#666;font-size:11px;">Khewal hub</span>' : '')
+            + (isKhewalAlias ? '<br><span style="color:#666;font-size:11px;">Walkable alias stop</span>' : '')
             + (isTerminus ? '<br><span style="color:#666;font-size:11px;">Route Terminus</span>' : '')
             + '</div>'
         });
@@ -514,6 +673,10 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
     function addBusMarkers(busList) {
       console.log('[Map] addBusMarkers called with', busList.length, 'buses');
       busList.forEach(function(bus) {
+        if (busMarkers[bus.id]) {
+          busMarkers[bus.id].setPosition({ lat: bus.lat, lng: bus.lng });
+          return;
+        }
         console.log('[Map] Creating marker for bus:', bus.id, bus.number, 'at', bus.lat, bus.lng);
         var isDelayed = bus.status === 'delayed';
         var iconUrl = createBusSVG(bus.number, isDelayed);
@@ -550,6 +713,10 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
     function addStudentMarkers(studentList) {
       console.log('[Map] addStudentMarkers called with', studentList.length, 'students');
       studentList.forEach(function(student) {
+        if (studentMarkers[student.id]) {
+          studentMarkers[student.id].setPosition({ lat: student.lat, lng: student.lng });
+          return;
+        }
         console.log('[Map] Creating marker for student:', student.id, student.name, 'at', student.lat, student.lng);
         var marker = new google.maps.Marker({
           position: { lat: student.lat, lng: student.lng },
@@ -583,7 +750,116 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
       });
     }
 
-    // Handle location updates posted from React Native
+    // Sync bus markers from React Native without reloading the map
+    window.updateBusMarkers = function(data) {
+      try {
+        console.log('[Map] updateBusMarkers called with:', data, 'type:', typeof data);
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'updateBusMarkers called' }));
+        }
+        console.log('[Map] Map initialized:', !!map);
+        if (!map) {
+          console.log('[Map] Map not initialized yet, skipping');
+          if (window.ReactNativeWebView) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'map not ready' }));
+          }
+          return;
+        }
+        // Handle both string and object input
+        var buses = typeof data === 'string' ? JSON.parse(data) : data;
+        console.log('[Map] Parsed buses:', buses);
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'Parsed ' + buses.length + ' buses' }));
+        }
+        var activeIds = {};
+        var bounds = new google.maps.LatLngBounds();
+        buses.forEach(function(bus) {
+          activeIds[bus.id] = true;
+          if (busMarkers[bus.id]) {
+            console.log('[Map] Updating existing bus marker:', bus.id);
+            busMarkers[bus.id].setPosition({ lat: bus.lat, lng: bus.lng });
+          } else {
+            console.log('[Map] Creating new bus marker:', bus.id);
+            addBusMarkers([bus]);
+          }
+          // Extend bounds to include this bus
+          bounds.extend({ lat: bus.lat, lng: bus.lng });
+        });
+        Object.keys(busMarkers).forEach(function(id) {
+          if (!activeIds[id]) {
+            console.log('[Map] Removing bus marker:', id);
+            busMarkers[id].setMap(null);
+            delete busMarkers[id];
+          }
+        });
+        // Fit map to show all bus markers
+        if (buses.length > 0) {
+          map.fitBounds(bounds);
+          map.setZoom(Math.min(map.getZoom(), 16)); // Limit max zoom
+          console.log('[Map] Fitted map to bounds with', buses.length, 'buses');
+        }
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'Bus markers updated, count: ' + Object.keys(busMarkers).length }));
+        }
+      } catch (error) {
+        console.error('[Map] Error in updateBusMarkers:', error);
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', message: error.toString() }));
+        }
+      }
+    };
+
+    // Sync student markers from React Native without reloading the map
+    window.updateStudentMarkers = function(data) {
+      try {
+        console.log('[Map] updateStudentMarkers called with:', data, 'type:', typeof data);
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'updateStudentMarkers called' }));
+        }
+        console.log('[Map] Map initialized:', !!map);
+        if (!map) {
+          console.log('[Map] Map not initialized yet, skipping');
+          if (window.ReactNativeWebView) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'map not ready for students' }));
+          }
+          return;
+        }
+        // Handle both string and object input
+        var students = typeof data === 'string' ? JSON.parse(data) : data;
+        console.log('[Map] Parsed students:', students);
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'Parsed ' + students.length + ' students' }));
+        }
+        var activeIds = {};
+        students.forEach(function(student) {
+          activeIds[student.id] = true;
+          if (studentMarkers[student.id]) {
+            console.log('[Map] Updating existing student marker:', student.id);
+            studentMarkers[student.id].setPosition({ lat: student.lat, lng: student.lng });
+          } else {
+            console.log('[Map] Creating new student marker:', student.id);
+            addStudentMarkers([student]);
+          }
+        });
+        Object.keys(studentMarkers).forEach(function(id) {
+          if (!activeIds[id]) {
+            console.log('[Map] Removing student marker:', id);
+            studentMarkers[id].setMap(null);
+            delete studentMarkers[id];
+          }
+        });
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'debug', message: 'Student markers updated, count: ' + Object.keys(studentMarkers).length }));
+        }
+      } catch (error) {
+        console.error('[Map] Error in updateStudentMarkers:', error);
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', message: error.toString() }));
+        }
+      }
+    };
+
+    // Handle location updates posted from React Native (legacy single update)
     window.updateBusLocation = function(data) {
       var bus = JSON.parse(data);
       if (busMarkers[bus.id]) {
@@ -600,11 +876,12 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
   </script>
 </body>
 </html>`;
-  }, [buses, students]);
+  }, []);
 
   return (
     <View style={[styles.container, { height }]}>
       <WebView
+        ref={webViewRef}
         style={styles.map}
         source={{ html: generateMapHTML() }}
         onLoad={() => {
@@ -630,7 +907,14 @@ export default function BusMap({ height = 300, routeId }: { height?: number; rou
           try {
             const msg = JSON.parse(event.nativeEvent.data);
             console.log('[BusMap] WebView message:', msg);
-            if (msg.type === 'stats') {
+            if (msg.type === 'mapReady') {
+              console.log('[BusMap] Map is ready, setting mapReady flag');
+              setMapReady(true);
+            } else if (msg.type === 'debug') {
+              console.log('[BusMap] WebView debug:', msg.message);
+            } else if (msg.type === 'error') {
+              console.error('[BusMap] WebView error:', msg.message);
+            } else if (msg.type === 'stats') {
               // Stats handled via state
             }
           } catch (err) {

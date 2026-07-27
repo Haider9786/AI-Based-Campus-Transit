@@ -33,7 +33,71 @@ export interface Boarding {
   result: string;
 }
 
+export interface DriverProfile {
+  _id: string;
+  code: string;
+  name: string;
+  email: string;
+  phone?: string;
+  licenseNo?: string;
+  licenseExpiry?: string;
+  hireDate?: string;
+  status?: string;
+  shift?: string;
+  assignedBusId?: {
+    _id: string;
+    code?: string;
+    numberPlate?: string;
+    model?: string;
+    capacity?: number;
+  } | null;
+}
+
+export interface SupportContact {
+  name: string;
+  email: string;
+  phone: string | null;
+  department: string | null;
+  role: string;
+}
+
+export interface SupportInfo {
+  primary: SupportContact | null;
+  contacts: SupportContact[];
+}
+
+export interface DriverNotification {
+  id: string;
+  type: 'trip' | 'assignment' | 'maintenance' | 'info';
+  title: string;
+  message: string;
+  time: string;
+  priority?: string;
+  isRead: boolean;
+}
+
+export interface DriverAccountSecurity {
+  email: string | null;
+  code: string | null;
+  phone: string | null;
+  status: string | null;
+  licenseNo: string | null;
+  licenseExpiry: string | null;
+  licenseStatus: 'valid' | 'expiring' | 'expired' | 'unknown';
+  hasPasswordSet: boolean;
+  isTracking: boolean;
+  assignedBus: { code: string | null; numberPlate: string | null } | null;
+  hireDate: string | null;
+  memberSince: string | null;
+  lastUpdated: string | null;
+}
+
 export const driverApi = {
+  getProfile: (): Promise<{
+    success: boolean;
+    driver: DriverProfile;
+  }> => client('/driver/profile'),
+
   getAssignment: (): Promise<{ 
     success: boolean; 
     assignment: Assignment; 
@@ -87,4 +151,102 @@ export const driverApi = {
       method: 'PUT',
       body: JSON.stringify({ status }),
     }),
+  
+  // Get driver's trip history
+  getTrips: (params?: { limit?: number; page?: number }): Promise<{
+    success: boolean;
+    trips: Array<{
+      _id: string;
+      route: { name: string; code: string };
+      bus: { code: string; numberPlate: string; model: string };
+      status: string;
+      serviceDate: string;
+      scheduledStartTime: string;
+      scheduledEndTime: string;
+      actualStartTime: string;
+      actualEndTime: string;
+      boardedCount: number;
+      totalStudents: number;
+      isDelayed: boolean;
+    }>;
+    stats: { total: number; completed: number; ongoing: number; scheduled: number };
+    pagination: { page: number; limit: number; total: number; pages: number };
+  }> => client(`/driver/trips?limit=${params?.limit || 30}&page=${params?.page || 1}`),
+  
+  // Get driver performance statistics
+  getStats: (): Promise<{
+    success: boolean;
+    stats: {
+      totalTrips: number;
+      completedTrips: number;
+      tripsThisMonth: number;
+      totalStudentsServed: number;
+      onTimePercentage: number;
+      rating: number | null;
+      experienceYears: number;
+      licenseNo: string;
+      licenseExpiry: string;
+      hireDate: string;
+    };
+  }> => client('/driver/stats'),
+  
+  // Get driver's weekly schedule
+  getSchedule: (): Promise<{
+    success: boolean;
+    schedule: {
+      route: { _id: string; name: string; code: string };
+      weeklySchedule: Array<{
+        day: string;
+        dayIndex: number;
+        isToday: boolean;
+        isActive: boolean;
+        pickupTime: string | null;
+        dropoffTime: string | null;
+        pickupWindow: string | null;
+        dropoffWindow: string | null;
+        status: string;
+      }>;
+      today: {
+        hasTrip: boolean;
+        trip: {
+          _id: string;
+          status: string;
+          scheduledStartTime: string;
+          scheduledEndTime: string;
+          boardedCount: number;
+        } | null;
+      };
+    };
+  }> => client('/driver/schedule'),
+  
+  // Get driver's document status
+  getDocuments: (): Promise<{
+    success: boolean;
+    documents: Array<{
+      type: string;
+      name: string;
+      number: string;
+      expiryDate: string;
+      status: 'valid' | 'expiring' | 'expired' | 'verified' | 'unknown';
+      daysUntilExpiry: number;
+      verifiedDate?: string;
+      lastVerified?: string;
+    }>;
+  }> => client('/driver/documents'),
+
+  getSupport: (): Promise<{
+    success: boolean;
+    support: SupportInfo;
+  }> => client('/driver/support'),
+
+  getNotifications: (): Promise<{
+    success: boolean;
+    notifications: DriverNotification[];
+    unreadCount: number;
+  }> => client('/driver/notifications'),
+
+  getAccountSecurity: (): Promise<{
+    success: boolean;
+    security: DriverAccountSecurity;
+  }> => client('/driver/account-security'),
 };

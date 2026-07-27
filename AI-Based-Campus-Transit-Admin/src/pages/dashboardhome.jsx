@@ -349,45 +349,45 @@ export function DashboardHome() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header with refresh button */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-slate-900">Dashboard Overview</h1>
-          <p className="text-slate-600 mt-1">Welcome back! Here's what's happening today.</p>
+          <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Dashboard Overview</h1>
+          <p className="text-slate-500 mt-1">Welcome back! Here's what's happening today.</p>
         </div>
         <div className="flex items-center gap-4">
           <button
             onClick={fetchDashboardData}
-            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all duration-200"
             title="Refresh dashboard"
           >
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <div className="text-right">
-            <p className="text-sm text-slate-600">Today's Date</p>
-            <p className="text-slate-900">{formattedDate}</p>
+            <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Today's Date</p>
+            <p className="text-sm font-medium text-slate-900">{formattedDate}</p>
           </div>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {displayStats.map((stat, i) => {
           const Icon = stat.icon;
           return (
-            <div key={i} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
+            <div key={i} className="bg-white rounded-xl border border-slate-200 p-5 hover:border-slate-300 hover:shadow-md transition-all duration-200">
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-slate-600 text-sm">{stat.label}</p>
-                  <h2 className="text-slate-900 mt-2">{stat.value}</h2>
-                  <div className="flex items-center gap-1 mt-2">
-                    <TrendingUp className="w-4 h-4 text-green-600" />
-                    <span className="text-sm text-green-600">{stat.change}</span>
-                    <span className="text-xs text-slate-500 ml-1">vs last month</span>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+                  <h2 className="text-2xl font-semibold text-slate-900 mt-1.5">{stat.value}</h2>
+                  <div className="flex items-center gap-1.5 mt-2">
+                    <TrendingUp className="w-4 h-4 text-emerald-600" />
+                    <span className="text-sm font-medium text-emerald-600">{stat.change}</span>
+                    <span className="text-xs text-slate-400 ml-1">vs last month</span>
                   </div>
                 </div>
-                <div className={`w-12 h-12 bg-gradient-to-br ${stat.color} rounded-lg flex items-center justify-center`}>
+                <div className={`w-12 h-12 bg-gradient-to-br ${stat.color} rounded-xl flex items-center justify-center shadow-sm`}>
                   <Icon className="w-6 h-6 text-white" />
                 </div>
               </div>
@@ -398,35 +398,35 @@ export function DashboardHome() {
 
       {/* SOS Alerts */}
       {sosAlerts.length > 0 && (
-        <div className="bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-200 rounded-xl p-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-xl p-6">
+          <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center animate-pulse">
+              <div className="w-12 h-12 bg-red-500 rounded-xl flex items-center justify-center shadow-sm">
                 <AlertTriangle className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-red-900">SOS Emergency Alerts</h2>
+                <h2 className="text-lg font-semibold text-red-900">SOS Emergency Alerts</h2>
                 <p className="text-red-700 text-sm">{sosAlerts.length} active alerts require attention</p>
               </div>
             </div>
-            <button className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+            <button className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-200 font-medium text-sm">
               View All Alerts
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {sosAlerts.map((alert) => (
-              <div key={alert._id} className="bg-white rounded-lg p-4 border-l-4 border-red-500">
+              <div key={alert._id} className="bg-white rounded-lg p-4 border-l-4 border-red-500 shadow-sm">
                 <div className="flex items-start justify-between mb-2">
-                  <span className="text-xs px-2 py-1 bg-red-100 text-red-800 rounded">{alert.code}</span>
-                  <span className={`text-xs px-2 py-1 rounded ${
-                    alert.status === 'pending' ? 'bg-red-100 text-red-800' :
-                    alert.status === 'responding' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-green-100 text-green-800'
+                  <span className="text-xs px-2 py-1 bg-red-100 text-red-700 rounded-md font-medium">{alert.code}</span>
+                  <span className={`text-xs px-2 py-1 rounded-md font-medium ${
+                    alert.status === 'pending' ? 'bg-red-100 text-red-700' :
+                    alert.status === 'responding' ? 'bg-yellow-100 text-yellow-700' :
+                    'bg-green-100 text-green-700'
                   }`}>
                     {alert.status}
                   </span>
                 </div>
-                <p className="text-slate-900 text-sm">{alert.studentId?.name || 'Unknown Student'}</p>
+                <p className="text-slate-900 text-sm font-medium">{alert.studentId?.name || 'Unknown Student'}</p>
                 <p className="text-slate-600 text-xs mt-1">{alert.busId?.code || 'Unknown Bus'}</p>
                 <p className="text-slate-500 text-xs mt-2">
                   {new Date(alert.raisedAt).toLocaleString()}
@@ -434,7 +434,7 @@ export function DashboardHome() {
                 {alert.status === 'pending' && (
                   <button 
                     onClick={() => handleSOSResponse(alert._id)}
-                    className="w-full mt-3 px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
+                    className="w-full mt-3 px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-200 text-sm font-medium"
                   >
                     Respond Now
                   </button>
@@ -447,31 +447,31 @@ export function DashboardHome() {
 
       {/* Complaints Section */}
       {complaints.length > 0 && (
-        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-orange-200 rounded-xl p-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-xl p-6">
+          <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center">
+              <div className="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center shadow-sm">
                 <AlertTriangle className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-orange-900">Student Complaints</h2>
+                <h2 className="text-lg font-semibold text-orange-900">Student Complaints</h2>
                 <p className="text-orange-700 text-sm">{complaints.length} complaints need review</p>
               </div>
             </div>
-            <button className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+            <button className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-all duration-200 font-medium text-sm">
               View All Complaints
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {complaints.slice(0, 6).map((complaint, index) => (
-              <div key={complaint._id} className="bg-white rounded-lg p-4 border-l-4 border-orange-500">
+              <div key={complaint._id} className="bg-white rounded-lg p-4 border-l-4 border-orange-500 shadow-sm">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-orange-600">#{index + 1}</span>
-                    <span className="text-xs px-2 py-1 bg-orange-100 text-orange-800 rounded">{complaint.category}</span>
+                    <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-md font-medium">{complaint.category}</span>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded ${
-                    complaint.status === 'pending' ? 'bg-orange-100 text-orange-800' :
+                  <span className={`text-xs px-2 py-1 rounded-md font-medium ${
+                    complaint.status === 'pending' ? 'bg-orange-100 text-orange-700' :
                     complaint.status === 'investigating' ? 'bg-yellow-100 text-yellow-800' :
                     'bg-green-100 text-green-800'
                   }`}>

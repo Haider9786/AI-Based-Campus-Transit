@@ -9,6 +9,7 @@ export function FeeManagement() {
   const [payments, setPayments] = useState([]);
   const [savingId, setSavingId] = useState(null);
   const [search, setSearch] = useState('');
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
 
   const load = async () => {
     try {
@@ -121,6 +122,34 @@ export function FeeManagement() {
         </button>
       </div>
 
+      {selectedReceipt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6"
+          onClick={() => setSelectedReceipt(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl rounded-2xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedReceipt(null)}
+              className="absolute right-3 top-3 rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Close receipt preview"
+            >
+              <XCircle className="h-6 w-6" />
+            </button>
+            <div className="max-h-[85vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <img
+                src={`data:image/jpeg;base64,${selectedReceipt}`}
+                alt="Student fee receipt"
+                className="mx-auto max-h-[80vh] w-auto rounded-lg object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="p-3 rounded border border-red-200 bg-red-50 text-red-800 text-sm">{error}</div>
       )}
@@ -197,6 +226,7 @@ export function FeeManagement() {
                     saving={String(savingId) === String(payment._id || payment.id)}
                     onApprove={() => updatePaymentStatus(payment, 'verified')}
                     onReject={() => updatePaymentStatus(payment, 'rejected')}
+                    onViewReceipt={() => setSelectedReceipt(payment.receiptImage)}
                   />
                 ))}
                 {!filtered.length && (
@@ -231,7 +261,7 @@ function StatCard({ label, value, icon, bgGradient }) {
   );
 }
 
-function PaymentRow({ payment, onApprove, onReject, saving }) {
+function PaymentRow({ payment, onApprove, onReject, onViewReceipt, saving }) {
   const getStatusStyles = (status) => {
     switch (status) {
       case 'verified':
@@ -294,23 +324,14 @@ function PaymentRow({ payment, onApprove, onReject, saving }) {
       <td className="py-3 px-4">
         {payment.receiptImage ? (
           <div className="flex items-center space-x-2">
-            <div className="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                 onClick={() => {
-                   // Open receipt in new modal
-                   const modal = document.createElement('div');
-                   modal.innerHTML = `
-                     <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 9999; display: flex; align-items: center; justify-content: center;">
-                       <div style="background: white; padding: 20px; border-radius: 8px; max-width: 90%; max-height: 90%; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                         <img src="data:image/jpeg;base64,${payment.receiptImage}" style="max-width: 100%; border-radius: 4px;" />
-                         <button onclick="this.parentElement.parentElement.remove()" style="margin-top: 15px; padding: 8px 16px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
-                       </div>
-                     </div>
-                   `;
-                   document.body.appendChild(modal);
-                 }}
+            <button
+              type="button"
+              className="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center"
+              onClick={onViewReceipt}
+              aria-label="View receipt"
             >
               <Eye className="w-6 h-6 text-slate-600" />
-            </div>
+            </button>
             <div className="flex-1 text-center">
               <p className="text-xs text-slate-600">Click to view</p>
             </div>

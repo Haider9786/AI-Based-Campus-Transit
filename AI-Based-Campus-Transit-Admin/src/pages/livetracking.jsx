@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { MapPin, Bus, Phone, Clock, RefreshCw } from "lucide-react";
-import { telemetryApi } from "../services/api";
+import { busesTrackingApi, studentTrackingApi } from "../services/api";
 import { socketService } from "../services/socket";
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -24,6 +24,8 @@ const stopCoordinates = {
   "Mulhal Mughlan":   { lat: 33.00165926217707, lng: 73.14866436474296 },
   "Saigolabad":       { lat: 32.89392289650583, lng: 72.9972797207 },
   "Khewal main stop": { lat: 32.89541269522301, lng: 72.96189816370095 },
+  "Khewal (A)":       { lat: 32.89276222222222, lng: 72.9512 },
+  "Khewal (B)":       { lat: 32.89713888888889, lng: 72.96813888888889 },
   "Chattal stop":     { lat: 32.892765746917625, lng: 72.92953072501766},
   "Dab stop":         { lat: 32.90112856621046, lng: 72.88509455427055 },
   "Choa chowk stop":   { lat: 32.9102423231137, lng: 72.87354630957736 },
@@ -55,9 +57,9 @@ const routes = [
     ],
   },
   {
-    id: "talagang",
+    id: "jehlum road",
     color: "#10b981",
-    label: "Talagang / Sohawa Road",
+    label: "Jehlum Road",
     stops: [
       "Mulhal Mughlan",
       "Saigolabad",
@@ -70,9 +72,9 @@ const routes = [
     ],
   },
   {
-    id: "jhelum",
+    id: "talagang road",
     color: "#f59e0b",
-    label: "Jhelum Road",
+    label: "Talagang Road",
     stops: [
       "Balkassar",
       "Thoha bhadhur stop",
@@ -121,7 +123,7 @@ function loadGoogleMaps() {
 }
 
 export default function LiveTracking() {
-  const [items, setItems] = useState([]);
+  const [mapBuses, setMapBuses] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -140,8 +142,16 @@ export default function LiveTracking() {
     try {
       setError("");
       setLoading(true);
-      const data = await telemetryApi.latest();
-      setItems(Array.isArray(data) ? data : []);
+      const [busesData, studentsData] = await Promise.all([
+        busesTrackingApi.active().catch(() => ({ buses: [] })),
+        studentTrackingApi.active().catch(() => ({ students: [] })),
+      ]);
+      setMapBuses(Array.isArray(busesData?.buses) ? busesData.buses : []);
+      setStudents(
+        Array.isArray(studentsData?.students)
+          ? studentsData.students.filter((s) => s.lat != null && s.lng != null)
+          : []
+      );
     } catch (e) {
       setError(e?.message || "Failed to load live tracking data");
     } finally {
@@ -220,6 +230,8 @@ export default function LiveTracking() {
 
     Object.entries(stopCoordinates).forEach(([stopName, coords]) => {
       const isUniversity = stopName === "University of Chakwal";
+      const isKhewalMain = stopName === "Khewal main stop";
+      const isKhewalAlias = stopName === "Khewal (A)" || stopName === "Khewal (B)";
       const isTerminus =
         stopName === "Dhudial" ||
         stopName === "Balkassar" ||
@@ -230,6 +242,14 @@ export default function LiveTracking() {
         color = "#f59e0b";
         scale = 12;
         label = "U";
+      } else if (isKhewalMain) {
+        color = "#f59e0b";
+        scale = 13;
+        label = "K";
+      } else if (isKhewalAlias) {
+        color = stopName === "Khewal (A)" ? "#8b5cf6" : "#14b8a6";
+        scale = 6;
+        label = stopName === "Khewal (A)" ? "A" : "B";
       } else if (isTerminus) {
         color = "#ef4444";
         scale = 10;
@@ -260,7 +280,7 @@ export default function LiveTracking() {
               fontWeight: "bold",
             }
           : undefined,
-        zIndex: isUniversity ? 100 : isTerminus ? 80 : 50,
+        zIndex: isUniversity ? 100 : isKhewalMain ? 95 : isKhewalAlias ? 70 : isTerminus ? 80 : 50,
       });
 
       const infoWindow = new window.google.maps.InfoWindow({
@@ -268,6 +288,8 @@ export default function LiveTracking() {
           <strong style="font-size:13px;">${stopName}</strong>
           ${isUniversity ? "<br><span style='color:#666;font-size:11px;'>Main Campus</span>" : ""}
           ${isTerminus ? "<br><span style='color:#666;font-size:11px;'>Route Terminus</span>" : ""}
+          ${isKhewalMain ? "<br><span style='color:#666;font-size:11px;'>Khewal hub</span>" : ""}
+          ${isKhewalAlias ? "<br><span style='color:#666;font-size:11px;'>Walkable alias stop</span>" : ""}
         </div>`,
       });
 
@@ -435,159 +457,92 @@ export default function LiveTracking() {
     []
   );
 
-  // Initial load
+  // Initial load + periodic refresh
   useEffect(() => {
     load();
+    const refreshInterval = setInterval(load, 30000);
+    return () => clearInterval(refreshInterval);
   }, []);
 
   // Real-time socket updates
   useEffect(() => {
     socketService.onBusLocation((data) => {
-      setItems((prev) => {
-        const exists = prev.find((item) => item.bus?._id === data.busId);
+      console.log('[LiveTracking] Bus location update received:', data);
+      setMapBuses((prev) => {
+        const exists = prev.find((bus) => bus.id === data.busId);
         if (exists) {
-          return prev.map((item) =>
-            item.bus?._id === data.busId
+          return prev.map((bus) =>
+            bus.id === data.busId
               ? {
-                  ...item,
-                  telemetry: {
-                    ...item.telemetry,
-                    location: { type: "Point", coordinates: [data.lng, data.lat] },
-                    recordedAt: new Date(data.timestamp),
-                    speedKph: data.speed,
-                  },
+                  ...bus,
+                  number: data.busCode || bus.number,
+                  driver: data.driverName || bus.driver,
+                  phone: data.driverPhone || bus.phone,
+                  lat: data.lat,
+                  lng: data.lng,
+                  location: `${data.lat}, ${data.lng}`,
+                  status: 'on-route',
                 }
-              : item
+              : bus
           );
         }
-        return prev;
+
+        return [
+          ...prev,
+          {
+            id: data.busId,
+            number: data.busCode || 'Bus',
+            route: data.routeName || '-',
+            driver: data.driverName || '-',
+            phone: data.driverPhone || '',
+            lat: data.lat,
+            lng: data.lng,
+            location: `${data.lat}, ${data.lng}`,
+            eta: new Date().toLocaleTimeString(),
+            passengers: '-',
+            status: 'on-route',
+          },
+        ];
       });
     });
 
-    socketService.onBusUpdated((data) => {
-      setItems((prev) =>
-        prev.map((item) =>
-          item.bus?._id === data._id
-            ? { ...item, bus: { ...item.bus, ...data } }
-            : item
-        )
-      );
-    });
-
-    // Listen for bus removal when trip ends
     socketService.on('bus:removed', (data) => {
       console.log('[LiveTracking] Bus removed:', data.busId);
-      setItems((prev) => prev.filter((item) => item.bus?._id !== data.busId));
+      setMapBuses((prev) => prev.filter((bus) => bus.id !== data.busId));
     });
 
-    socketService.on('assignment:deleted', (data) => {
-      console.log('[LiveTracking] Assignment deleted:', data._id);
-      // Reload to get updated list of buses
+    socketService.on('trip:started', () => {
       load();
     });
 
-    socketService.on('assignment:created', (data) => {
-      console.log('[LiveTracking] Assignment created:', data._id);
-      // Reload to get updated list of buses
+    socketService.on('trip:ended', () => {
       load();
     });
 
-    socketService.on('student:location', (data) => {
-      setStudents((prev) => {
-        const exists = prev.find((s) => s.id === data.studentId);
-        if (exists) {
-          return prev.map((s) =>
-            s.id === data.studentId
-              ? { ...s, lat: data.lat, lng: data.lng }
-              : s
-          );
-        }
-        return [...prev, {
-          id: data.studentId,
-          name: data.name || 'Student',
-          rollNo: data.rollNo || 'N/A',
-          code: data.code || 'N/A',
-          lat: data.lat,
-          lng: data.lng,
-        }];
-      });
+    socketService.on('assignment:deleted', () => {
+      load();
+    });
+
+    socketService.on('assignment:created', () => {
+      load();
+    });
+
+    socketService.on('student:location', () => {
+      load();
     });
 
     return () => {
       socketService.off("bus:location");
-      socketService.off("bus:updated");
       socketService.off("bus:removed");
-      socketService.off("student:location");
+      socketService.off("trip:started");
+      socketService.off("trip:ended");
       socketService.off("assignment:deleted");
       socketService.off("assignment:created");
+      socketService.off("student:location");
     };
   }, []);
 
-  const activeBuses = useMemo(() => {
-    if (items.length === 0) {
-      return [
-        {
-          id: "mock-bus-1",
-          number: "BUS-001",
-          route: "Dhudial",
-          driver: "Ahmed Khan",
-          phone: "+92-345-1234567",
-          location: "32.9351, 72.8614",
-          eta: new Date().toLocaleTimeString(),
-          passengers: "12",
-          status: "on-route",
-        },
-        {
-          id: "mock-bus-2",
-          number: "BUS-002",
-          route: "Balkassar",
-          driver: "Muhammad Ali",
-          phone: "+92-300-9876543",
-          location: "32.9250, 72.8400",
-          eta: new Date().toLocaleTimeString(),
-          passengers: "8",
-          status: "on-route",
-        },
-        {
-          id: "mock-bus-3",
-          number: "BUS-003",
-          route: "Mulhal Mughlan",
-          driver: "Sara Ahmed",
-          phone: "+92-321-5555555",
-          location: "32.9100, 72.8200",
-          eta: new Date().toLocaleTimeString(),
-          passengers: "15",
-          status: "delayed",
-        },
-      ];
-    }
-
-    return items.map((it) => {
-      const bus = it?.bus;
-      const telemetry = it?.telemetry;
-      const assignment = it?.assignment;
-      const coords = telemetry?.location?.coordinates;
-      const lat = Array.isArray(coords) && coords.length === 2 ? coords[1] : null;
-      const lng = Array.isArray(coords) && coords.length === 2 ? coords[0] : null;
-
-      return {
-        id: bus?._id,
-        number: bus?.code || "-",
-        route: assignment?.routeId?.name || "-",
-        driver: assignment?.driverId?.name || "-",
-        phone: assignment?.driverId?.phone || "",
-        location:
-          lat != null && lng != null
-            ? `${lat.toFixed(5)}, ${lng.toFixed(5)}`
-            : "Unknown",
-        eta: telemetry?.recordedAt
-          ? new Date(telemetry.recordedAt).toLocaleTimeString()
-          : "-",
-        passengers: "-",
-        status: "on-route",
-      };
-    });
-  }, [items]);
+  const activeBuses = mapBuses;
 
   // Sync bus markers whenever activeBuses changes
   useEffect(() => {

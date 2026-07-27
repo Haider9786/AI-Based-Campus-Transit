@@ -14,6 +14,37 @@ function getMonthWindow(month, year) {
   return { start, end };
 }
 
+function buildSlipPayload({ month, year, run, driver, payout, status }) {
+  const base = Number(driver?.baseSalary) || 40000;
+  const daysPresent = payout?.daysPresent ?? 0;
+  const ta = payout?.ta ?? Math.round(base * 0.05);
+  const da = payout?.da ?? 0;
+  const gross = payout?.gross ?? (base + ta + da);
+
+  return {
+    month,
+    year,
+    monthLabel: new Date(Date.UTC(year, month - 1, 1)).toLocaleString('default', { month: 'long', year: 'numeric' }),
+    run,
+    driver: {
+      _id: String(driver?._id || payout?.driverId || ''),
+      code: driver?.code || '',
+      name: driver?.name || 'Unknown',
+      phone: driver?.phone || '',
+      baseSalary: base,
+    },
+    payroll: {
+      daysPresent,
+      basicSalary: base,
+      ta,
+      da,
+      gross,
+      status: status || payout?.status || 'pending',
+      payslipUrl: payout?.payslipUrl || '',
+    },
+  };
+}
+
 async function computeDaysPresentByDriver(start, end) {
   const rows = await DriverAttendance.aggregate([
     {
@@ -130,6 +161,74 @@ router.get('/summary', auth, async (req, res) => {
     return res.json({ month, year, run: null, payouts, mode: 'preview' });
   } catch (err) {
     console.error('Payroll summary error:', err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/payroll/slip?month=&year=&driverId=
+router.get('/slip', auth, async (req, res) => {
+  try {
+    const now = new Date();
+    const month = Number(req.query.month) || now.getUTCMonth() + 1;
+    const year = Number(req.query.year) || now.getUTCFullYear();
+    const driverId = req.query.driverId;
+
+    if (!driverId) {
+      return res.status(400).json({ message: 'driverId is required' });
+    }
+
+    const driver = await Driver.findById(driverId);
+    if (!driver) {
+      return res.status(404).json({ message: 'Driver not found' });
+    }
+
+    const run = await PayrollRun.findOne({ month, year }).sort({ createdAt: -1 });
+    if (run) {
+      const payout = await DriverPayout.findOne({ payrollRunId: run._id, driverId: driver._id });
+      if (!payout) {
+        return res.status(404).json({ message: 'Payroll record not found for this driver' });
+      }
+
+      return res.json(
+        buildSlipPayload({
+          month,
+          year,
+          run,
+          driver,
+          payout,
+          status: payout.status,
+        })
+      );
+    }
+
+    const { start, end } = getMonthWindow(month, year);
+    const daysPresentMap = await computeDaysPresentByDriver(start, end);
+    const base = Number(driver.baseSalary) || 40000;
+    const daysPresent = daysPresentMap.get(String(driver._id)) || 0;
+    const ta = Math.round(base * 0.05);
+    const da = Math.round(base * 0.00);
+    const gross = base + ta + da;
+
+    return res.json(
+      buildSlipPayload({
+        month,
+        year,
+        run: null,
+        driver,
+        payout: {
+          driverId: driver._id,
+          daysPresent,
+          ta,
+          da,
+          gross,
+          status: 'preview',
+          payslipUrl: '',
+        },
+        status: 'preview',
+      })
+    );
+  } catch (err) {
+    console.error('Payroll slip error:', err.message);
     res.status(500).json({ message: 'Server error' });
   }
 });

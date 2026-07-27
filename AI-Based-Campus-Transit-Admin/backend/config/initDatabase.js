@@ -129,7 +129,7 @@ const initializeDatabase = async () => {
       { routeId: routes[1]._id, seq: 1, stopName: 'Dhudial', location: { type: 'Point', coordinates: [74.3570, 31.5230] }, plannedTime: '08:00' },
       
       // Mulhal Mughlan Route Stops
-      { routeId: routes[2]._id, seq: 2, stopName: 'Khewal', location: { type: 'Point', coordinates: [74.3615, 31.5175] }, plannedTime: '08:10' },
+      { routeId: routes[2]._id, seq: 2, stopName: 'Khewal main stop', location: { type: 'Point', coordinates: [74.3615, 31.5175] }, plannedTime: '08:10' },
       { routeId: routes[2]._id, seq: 3, stopName: 'Khanpur', location: { type: 'Point', coordinates: [74.3620, 31.5170] }, plannedTime: '08:20' },
       { routeId: routes[2]._id, seq: 1, stopName: 'Mulhal Mughlan', location: { type: 'Point', coordinates: [74.3610, 31.5180] }, plannedTime: '08:00' },
     ]);

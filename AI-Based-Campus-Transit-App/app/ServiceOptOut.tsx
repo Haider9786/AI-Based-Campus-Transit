@@ -1,28 +1,119 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { Card, Switch, Button } from "react-native-paper";
 import { MaterialIcons } from "@expo/vector-icons";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SERVER_BASE_URL } from '../services/api/networkConfig';
+import { Colors, Spacing, BorderRadius, Typography, Shadows } from "./constants/design";
 
 interface ServiceDay {
   date: string;
   day: string;
+  fullDate: Date;
   active: boolean;
 }
 
-export default function ServiceOptOut() {
-  const [serviceDays, setServiceDays] = useState<ServiceDay[]>([
-    { date: "Nov 26", day: "Tuesday", active: true },
-    { date: "Nov 27", day: "Wednesday", active: true },
-    { date: "Nov 28", day: "Thursday", active: true },
-    { date: "Nov 29", day: "Friday", active: true },
-    { date: "Nov 30", day: "Saturday", active: true },
-  ]);
+interface RouteInfo {
+  route: string;
+  pickupTime: string;
+  stop: string;
+}
 
-  const [routeInfo] = useState({
-    route: "Dhudihal",
-    pickupTime: "8:15 AM",
-    stop: "Dhudihal Main Stop",
+export default function ServiceOptOut() {
+  const [serviceDays, setServiceDays] = useState<ServiceDay[]>([]);
+  const [routeInfo, setRouteInfo] = useState<RouteInfo>({
+    route: "",
+    pickupTime: "",
+    stop: "",
   });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // Generate upcoming days (next 7 days from today, skipping weekends)
+  const generateUpcomingDays = (): ServiceDay[] => {
+    const days: ServiceDay[] = [];
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let i = 0; i < 14; i++) { // Check 14 days to get 7 weekdays
+      const date = new Date(today);
+      date.setDate(today.getDate() + i);
+      const dayOfWeek = date.getDay();
+      
+      // Skip Saturday (6) and Sunday (0)
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        continue;
+      }
+      
+      const month = date.toLocaleString('en-US', { month: 'short' });
+      const dayNum = date.getDate();
+      const dayName = dayNames[dayOfWeek];
+      
+      days.push({
+        date: `${month} ${dayNum}`,
+        day: dayName,
+        fullDate: date,
+        active: true, // Default to active
+      });
+      
+      // Stop after 7 weekdays
+      if (days.length >= 7) {
+        break;
+      }
+    }
+    return days;
+  };
+
+  // Fetch student enrollment data
+  useEffect(() => {
+    fetchStudentData();
+  }, []);
+
+  const fetchStudentData = async () => {
+    try {
+      setLoading(true);
+      const token = await AsyncStorage.getItem('token');
+      
+      const response = await fetch(`${SERVER_BASE_URL}/api/mobile/student/routes`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+      
+      console.log('[ServiceOptOut] Student data:', data);
+      
+      if (data.success && data.route) {
+        setRouteInfo({
+          route: data.route.name || data.route.routeName || 'Unknown Route',
+          pickupTime: data.route.pickupTime || '8:00 AM',
+          stop: data.pickupStop || data.stop || 'Unknown Stop',
+        });
+        console.log('[ServiceOptOut] Route info set:', {
+          route: data.route.name || data.route.routeName,
+          pickupStop: data.pickupStop,
+          stop: data.stop
+        });
+      }
+
+      // Generate upcoming days
+      const upcomingDays = generateUpcomingDays();
+      setServiceDays(upcomingDays);
+    } catch (error) {
+      console.error('Error fetching student data:', error);
+      // Set default values on error
+      setRouteInfo({
+        route: 'Unknown Route',
+        pickupTime: '8:00 AM',
+        stop: 'Unknown Stop',
+      });
+      setServiceDays(generateUpcomingDays());
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleToggleDay = (index: number) => {
     const updated = [...serviceDays];
@@ -30,7 +121,50 @@ export default function ServiceOptOut() {
     setServiceDays(updated);
   };
 
+  const handleSaveSchedule = async () => {
+    try {
+      setSaving(true);
+      const token = await AsyncStorage.getItem('token');
+      
+      const scheduleData = serviceDays.map(day => ({
+        date: day.fullDate.toISOString(),
+        active: day.active,
+      }));
+
+      const response = await fetch(`${SERVER_BASE_URL}/api/mobile/student/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ schedule: scheduleData }),
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        alert('Schedule updated successfully! Driver will be notified of any changes.');
+      } else {
+        alert('Failed to update schedule: ' + (data.message || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error saving schedule:', error);
+      alert('Failed to update schedule. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const activeCount = serviceDays.filter((d) => d.active).length;
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#2563eb" />
+        <Text style={styles.loadingText}>Loading schedule...</Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.container}>
@@ -134,59 +268,79 @@ export default function ServiceOptOut() {
           Disable All
         </Button>
       </View>
+
+      {/* Save Button */}
+      <Button
+        mode="contained"
+        onPress={handleSaveSchedule}
+        loading={saving}
+        disabled={saving}
+        style={styles.saveButton}
+      >
+        Save Schedule
+      </Button>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  header: { fontSize: 20, fontWeight: "600" },
-  subHeader: { color: "#6b7280", marginBottom: 10 },
-  routeCard: { padding: 16, backgroundColor: "#dbeafe" },
+  container: { padding: Spacing.lg },
+  header: { fontSize: Typography.xl, fontWeight: Typography.semibold, color: Colors.text.primary },
+  subHeader: { color: Colors.slate[500], marginBottom: Spacing.md },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: Spacing['2xl'] },
+  loadingText: { marginTop: Spacing.md, color: Colors.slate[500] },
+  routeCard: { padding: Spacing.lg, backgroundColor: Colors.primary[100], borderRadius: BorderRadius.lg, ...Shadows.sm },
   row: { flexDirection: "row", alignItems: "center" },
-  cardTitle: { fontSize: 14, fontWeight: "600", marginBottom: 4 },
-  infoText: { fontSize: 13, color: "#374151" },
-  progressCard: { padding: 16, marginTop: 10 },
+  cardTitle: { fontSize: Typography.sm, fontWeight: Typography.semibold, marginBottom: Spacing.xs, color: Colors.text.primary },
+  infoText: { fontSize: Typography.sm, color: Colors.slate[600] },
+  progressCard: { padding: Spacing.lg, marginTop: Spacing.md, borderRadius: BorderRadius.lg, backgroundColor: Colors.surface, ...Shadows.sm },
   progressRow: { flexDirection: "row", justifyContent: "space-between" },
-  progressNumber: { fontSize: 18, fontWeight: "700" },
+  progressNumber: { fontSize: Typography.xl, fontWeight: Typography.bold, color: Colors.text.primary },
   progressBar: {
     width: "100%",
     height: 8,
-    backgroundColor: "#e5e7eb",
-    borderRadius: 5,
-    marginTop: 8,
+    backgroundColor: Colors.slate[200],
+    borderRadius: BorderRadius.md,
+    marginTop: Spacing.md,
   },
   progressFill: {
     height: 8,
-    backgroundColor: "#2563eb",
-    borderRadius: 5,
+    backgroundColor: Colors.primary[600],
+    borderRadius: BorderRadius.md,
   },
-  listHeader: { fontSize: 14, marginVertical: 8, fontWeight: "600" },
-  dayCard: { padding: 16 },
+  listHeader: { fontSize: Typography.sm, marginVertical: Spacing.md, fontWeight: Typography.semibold, color: Colors.text.primary },
+  dayCard: { padding: Spacing.lg, backgroundColor: Colors.surface, borderRadius: BorderRadius.lg, ...Shadows.sm },
   dayRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   dateBox: {
     width: 50,
     height: 50,
-    backgroundColor: "#dbeafe",
+    backgroundColor: Colors.primary[100],
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 8,
+    borderRadius: BorderRadius.md,
   },
-  dateTop: { fontSize: 12, color: "#6b7280" },
-  dateBottom: { fontSize: 14, color: "#2563eb", fontWeight: "700" },
-  dayTitle: { fontSize: 14, fontWeight: "600" },
-  statusRow: { flexDirection: "row", alignItems: "center", marginTop: 4 },
-  statusActive: { marginLeft: 5, color: "green", fontSize: 12 },
-  statusInactive: { marginLeft: 5, color: "orange", fontSize: 12 },
+  dateTop: { fontSize: Typography.xs, color: Colors.slate[500] },
+  dateBottom: { fontSize: Typography.base, color: Colors.primary[600], fontWeight: Typography.bold },
+  dayTitle: { fontSize: Typography.sm, fontWeight: Typography.semibold, color: Colors.text.primary },
+  statusRow: { flexDirection: "row", alignItems: "center", marginTop: Spacing.xs },
+  statusActive: { marginLeft: Spacing.xs, color: Colors.success, fontSize: Typography.xs, fontWeight: Typography.medium },
+  statusInactive: { marginLeft: Spacing.xs, color: Colors.warning, fontSize: Typography.xs, fontWeight: Typography.medium },
   warningCard: {
-    padding: 16,
-    backgroundColor: "#fef3c7",
-    marginTop: 10,
+    padding: Spacing.lg,
+    backgroundColor: '#fef3c7',
+    marginTop: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    ...Shadows.sm,
   },
-  warningText: { fontSize: 12, color: "#92400e" },
+  warningText: { fontSize: Typography.xs, color: '#92400e' },
   actionsRow: {
-    marginTop: 15,
+    marginTop: Spacing.md,
     flexDirection: "row",
     justifyContent: "space-between",
+  },
+  saveButton: {
+    marginTop: Spacing.md,
+    backgroundColor: Colors.primary[600],
+    borderRadius: BorderRadius.md,
   },
 });

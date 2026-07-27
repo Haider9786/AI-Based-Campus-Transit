@@ -37,7 +37,7 @@ const mockRoutes: Route[] = [
   {
     id: "C",
     name: "Route C",
-    description: "Mulhal Mughlan → Choa Saidan Shah → Khanpur → Saigol Abad → khewal → Chital → Dab → Choa Chowk → University of Chakwal",
+    description: "Mulhal Mughlan → Choa Saidan Shah → Khanpur → Saigol Abad → Khewal (A/B) → Khewal main stop → Chital → Dab → Choa Chowk → University of Chakwal",
     stops: 10,
     duration: "35 min",
     frequency: "Every 20 min",
